@@ -1,0 +1,11 @@
+torch>=2.5.0
+transformers>=4.51.0
+peft>=0.15.0
+trl>=0.17.0
+datasets>=3.4.0
+accelerate>=1.5.0
+safetensors>=0.5.0
+sentencepiece>=0.2.0
+huggingface-hub>=0.30.0
+# Optional: only needed if using --qlora on <=16GB GPUs (e.g. T4)
+bitsandbytes>=0.45.0
