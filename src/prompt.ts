@@ -17,6 +17,7 @@ Rules:
 - Report every amount in whole złoty, rounded to the nearest (447,23 zł -> 447; 132,50 zł -> 133).
 - A cost listed with an amount and not marked optional counts as mandatory.
 - A bare utility amount ("prąd: 150 zł") is metered; it is a fixed extra only if called zaliczka, ryczałt or stała opłata.
+- If the admin fee is given per person, use the 1-person figure; if it is given only for a larger household ("900 zł dla 2 osób"), use it as given.
 - For a fee range ("1100–1200 zł"), use the higher figure. Ignore an implausible czynsz field (e.g. 80000).
 - If the rent includes the fees ("2700 zł z opłatami"), base_rent is the whole amount and admin kind is "none".
 - Count each cost once. Listings often repeat the same charge in two places or in a translated section.
