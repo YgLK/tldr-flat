@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>RentReveal test-set labeling</title>
+<style>
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1f2328; background: #f6f7f8; }
+  header { display: flex; gap: 16px; align-items: center; padding: 10px 20px; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; }
+  header .bar { flex: 1; height: 8px; background: #e4e6e8; border-radius: 4px; overflow: hidden; }
+  header .bar div { height: 100%; background: #0a7a3e; }
+  main { display: grid; grid-template-columns: 1fr 380px; gap: 20px; padding: 20px; max-width: 1300px; margin: auto; }
+  .listing, form { background: #fff; border-radius: 10px; padding: 18px 20px; }
+  .meta { color: #607d80; font-size: 13px; }
+  .facts { display: flex; gap: 18px; margin: 10px 0; font-weight: 600; }
+  .desc { white-space: pre-wrap; }
+  mark.n { background: #fff3b0; } mark.k { background: #d8f0e2; }
+  .flags span { display: inline-block; margin: 0 6px 6px 0; padding: 2px 8px; border-radius: 10px; background: #fbe3e1; color: #a11; font-size: 13px; }
+  form label { display: block; margin-top: 12px; font-weight: 600; font-size: 13px; }
+  form input[type=number], form textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #c3cbcd; border-radius: 6px; }
+  form textarea { height: 60px; }
+  .radios label { display: inline; font-weight: 400; margin-right: 12px; }
+  .total { margin-top: 16px; font-size: 22px; font-weight: 700; }
+  .buttons { display: flex; gap: 8px; margin-top: 16px; }
+  button { padding: 8px 14px; border-radius: 6px; border: 1px solid #c3cbcd; background: #fff; font: inherit; cursor: pointer; }
+  button.primary { background: #0a7a3e; color: #fff; border-color: #0a7a3e; }
+  .done { color: #0a7a3e; font-weight: 600; }
+  .help { color: #607d80; font-size: 12px; margin-top: 10px; }
+</style>
+<header>
+  <strong>Test set</strong><span id="count"></span>
+  <div class="bar"><div id="progress"></div></div>
+  <button id="next-todo">Next unlabeled</button>
+  <button id="export">Export</button>
+</header>
+<main>
+  <section class="listing">
+    <div class="meta"><span id="pos"></span> · <span id="city"></span> · <a id="url" target="_blank">open on OLX</a> · <span id="status"></span></div>
+    <h2 id="title"></h2>
+    <div class="facts"><span id="price"></span><span id="field"></span></div>
+    <div class="flags" id="flags"></div>
+    <div class="desc" id="desc"></div>
+  </section>
+  <form id="form" autocomplete="off">
+    <label>Rent to the owner (zł)</label>
+    <input type="number" id="rent">
+    <label>Admin fee</label>
+    <div class="radios">
+      <label><input type="radio" name="st" value="stated"> stated</label>
+      <label><input type="radio" name="st" value="none"> none / included</label>
+      <label><input type="radio" name="st" value="unknown"> not stated</label>
+    </div>
+    <input type="number" id="admin" placeholder="amount if stated">
+    <label>Other fixed monthly costs, one per line: <code>200 parking</code></label>
+    <textarea id="extras"></textarea>
+    <label><input type="checkbox" id="metered"> usage-based costs on top (prąd/woda wg zużycia)</label>
+    <label><input type="checkbox" id="ambiguous"> ambiguous: exclude from scoring</label>
+    <label>Note</label>
+    <input type="text" id="note" style="width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #c3cbcd;border-radius:6px">
+    <div class="total">Total: <span id="total"></span></div>
+    <div class="buttons">
+      <button type="button" id="prev">← Prev</button>
+      <button type="submit" class="primary">Save &amp; next ⏎</button>
+    </div>
+    <div class="help">Enter saves and moves on. Kaucja and prowizja are not monthly costs. Estimates for metered utilities are not fixed costs.</div>
+  </form>
+</main>
+<script>
+const ITEMS = /*ITEMS*/[];
+const KEY = "rentreveal-testset-labels";
+const labels = JSON.parse(localStorage.getItem(KEY) || "{}");
+let i = Math.max(0, ITEMS.findIndex((it) => !labels[it.id]));
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n).toLocaleString("pl-PL").replace(/\s/g, " ") + " zł";
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+const KEYWORDS = /(czynsz\w*|opłat\w*|media|prąd|woda|gaz|ogrzewani\w*|zaliczk\w*|ryczałt\w*|licznik\w*|zużyci\w*|kaucj\w*|prowizj\w*|parking\w*|garaż\w*|postojow\w*|internet\w*|śmieci|w cenie|wliczon\w*|bezczynszow\w*)/gi;
+
+function highlight(text) {
+  return esc(text)
+    .replace(/\d[\d\s.,]*\d|\d/g, (m) => `<mark class="n">${m}</mark>`)
+    .replace(KEYWORDS, (m) => `<mark class="k">${m}</mark>`);
+}
+
+function parseExtras(text) {
+  return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
+    const m = l.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+    return m ? { pln: Number(m[1].replace(",", ".")), label: m[2] } : null;
+  }).filter(Boolean);
+}
+
+function current() {
+  const st = document.querySelector('input[name="st"]:checked')?.value ?? "unknown";
+  return {
+    rent: Number($("rent").value) || 0,
+    admin_status: st,
+    admin: st === "stated" ? Number($("admin").value) || 0 : 0,
+    extras: parseExtras($("extras").value),
+    metered: $("metered").checked,
+    ambiguous: $("ambiguous").checked,
+    note: $("note").value.trim(),
+  };
+}
+
+function totalOf(l) {
+  return l.rent + (l.admin_status === "stated" ? l.admin : 0) + l.extras.reduce((s, e) => s + e.pln, 0);
+}
+
+function updateTotal() {
+  const l = current();
+  $("total").textContent = fmt(totalOf(l)) + (l.admin_status === "unknown" ? " +?" : "") + (l.metered ? " ⚡" : "");
+}
+
+function show() {
+  const it = ITEMS[i];
+  const l = labels[it.id] ?? { ...it.draft, ambiguous: false, note: "" };
+  $("pos").textContent = `${i + 1} / ${ITEMS.length}`;
+  $("city").textContent = it.city;
+  $("url").href = it.url;
+  $("status").innerHTML = labels[it.id] ? '<span class="done">labeled</span>' : "draft";
+  $("title").textContent = it.title;
+  $("price").textContent = "Price: " + fmt(it.price);
+  $("field").textContent = "Czynsz field: " + (it.rentField ?? "—");
+  $("flags").innerHTML = it.flags.map((f) => `<span>${esc(f)}</span>`).join("");
+  $("desc").innerHTML = highlight(it.description);
+  $("rent").value = l.rent ?? it.price;
+  document.querySelectorAll('input[name="st"]').forEach((r) => (r.checked = r.value === l.admin_status));
+  $("admin").value = l.admin_status === "stated" ? l.admin : "";
+  $("extras").value = l.extras.map((e) => `${e.pln} ${e.label}`).join("\n");
+  $("metered").checked = !!l.metered;
+  $("ambiguous").checked = !!l.ambiguous;
+  $("note").value = l.note ?? "";
+  updateTotal();
+  const n = Object.keys(labels).length;
+  $("count").textContent = `${n} of ${ITEMS.length} labeled`;
+  $("progress").style.width = `${(100 * n) / ITEMS.length}%`;
+  $("rent").focus();
+  scrollTo(0, 0);
+}
+
+$("form").addEventListener("input", updateTotal);
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const l = current();
+  labels[ITEMS[i].id] = { ...l, total: totalOf(l) };
+  localStorage.setItem(KEY, JSON.stringify(labels));
+  if (i < ITEMS.length - 1) i++;
+  show();
+});
+$("prev").addEventListener("click", () => { if (i > 0) i--; show(); });
+$("next-todo").addEventListener("click", () => { const j = ITEMS.findIndex((it) => !labels[it.id]); if (j >= 0) { i = j; show(); } });
+$("extras").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) $("form").requestSubmit(); });
+$("export").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(labels, null, 1)], { type: "application/json" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "testset_labels.json" });
+  a.click();
+});
+show();
+</script>
+</html>

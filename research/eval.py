@@ -1,4 +1,5 @@
 import json,re,html,sys,os,urllib.request,concurrent.futures as cf
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 KEY=open(sys.argv[1]).read().strip(); MODELS=sys.argv[2].split(',')
 ads=json.load(open('data/ads.json'))
 # fixed monthly total (excl. usage-metered utilities); admin kind; set = acceptable values
@@ -8,19 +9,7 @@ LABELS={4:({3440},'none'),15:({2300},'none'),24:({3950},'stated'),27:({4100},'st
  17:({3278,3333},'stated'),22:({2070},'stated'),29:({4130},'stated'),37:({3200},'stated'),44:({3500},'stated')}
 def clean(d): return re.sub(r'\s+',' ',re.sub('<[^>]+>',' ',html.unescape(d or ''))).strip()
 def norm(s): return re.sub(r'\s+',' ',s).strip().lower()
-PROMPT='''You extract monthly rental costs from a Polish OLX flat listing. Return ONLY JSON:
-{"base_rent":{"pln":number,"quote":str},
- "admin":{"kind":"stated"|"none"|"unknown","pln":number|null,"quote":str|null},
- "fixed_extras":[{"label":str,"pln":number,"quote":str,"mandatory":bool}],
- "metered":[{"label":str,"estimate_pln":number|null,"quote":str}]}
-Rules:
-- "quote" must be copied VERBATIM from the listing text (or be exactly "FIELD" when the value comes only from the structured czynsz field).
-- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner).
-- admin = czynsz administracyjny / opłaty administracyjne / czynsz do spółdzielni, or a fixed combined "czynsz + media" amount. kind "none" ONLY if the text says there is none or it is included (bezczynszowe, w cenie, wliczony, brak czynszu). If nothing is said and the field is missing/0/1, use "unknown".
-- The structured field "czynsz (dodatkowo)" is often wrong: 0/1 zł usually means a placeholder. Trust the description over the field.
-- fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość).
-- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given.
-- Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.'''
+from prompts import PROMPT  # noqa: E402
 def ask(model,a):
     p={x['key']:x['normalizedValue'] for x in a['params']}
     user=f"TITLE: {a['title']}\nPRICE: {a['price']['regularPrice']['value']} zł\nFIELD czynsz (dodatkowo): {p.get('rent')}\nDESCRIPTION:\n{clean(a['description'])}"
