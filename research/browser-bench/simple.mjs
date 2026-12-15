@@ -25,7 +25,7 @@ export const SIMPLE_SYSTEM = `Read a Polish flat rental listing and return JSON 
 rent = base rent paid to the owner (odstępne, czynsz najmu, cena).
 admin_status = "stated" if an admin fee (czynsz administracyjny, opłaty administracyjne, czynsz + media as one fixed sum) is given, "none" if the text says there is none or it is included (bezczynszowe, w cenie, brak czynszu), else "unknown".
 admin = that admin fee in zł, 0 if none or unknown. A fixed "media"/"opłaty" sum that is the only charge besides rent is the admin fee. If it differs by season, use the higher figure. The field "czynsz (dodatkowo)" of 0 or 1 is a placeholder; trust the description.
-extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none.
+extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none. Not optional costs and not surcharges for a second person or a pet.
 metered = true if some costs are paid by usage (prąd/woda wg zużycia, wg liczników).
 Ignore kaucja and prowizja.`;
 

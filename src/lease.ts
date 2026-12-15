@@ -6,7 +6,8 @@ export type Lease = { kind: "min"; months: number } | { kind: "long-term" };
 const WORD_NUMBERS: Record<string, number> = {
   jeden: 1, jednego: 1, dwa: 2, dwóch: 2, dwu: 2, trzy: 3, trzech: 3, sześć: 6, sześciu: 6, dwanaście: 12, dwunastu: 12,
 };
-const QTY = String.raw`(\d{1,2}|pół|jeden|jednego|dwa|dwóch|dwu|trzy|trzech|sześć|sześciu|dwanaście|dwunastu)?\s*-?\s*(miesi\p{L}*|mies\.?|m-c\p{L}*|msc|mc\b|rok\p{L}*|lat\p{L}*)`;
+// A range ("4–9 miesięcy") keeps its lower bound: that is the shortest lease on offer.
+const QTY = String.raw`(\d{1,2}|pół|jeden|jednego|dwa|dwóch|dwu|trzy|trzech|sześć|sześciu|dwanaście|dwunastu)?(?:\s*[-–]\s*\d{1,2})?\s*-?\s*(miesi\p{L}*|mies\.?|m-c\p{L}*|msc|mc\b|rok\p{L}*|lat\p{L}*)`;
 
 // "minimum 12 miesięcy", "co najmniej na 1 rok", "najem od 6 msc", "elastyczny pobyt już od 3 miesięcy", "okres najmu: 12 miesięcy"
 const MINIMUM = new RegExp(

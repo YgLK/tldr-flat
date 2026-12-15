@@ -17,6 +17,7 @@ test("reads minimum lease length in the forms OLX listings use", () => {
   assert.equal(min("Umowa na rok"), 12);
   assert.equal(min("umowa najmu zawierana na pół roku"), 6);
   assert.equal(min("min. 2 lata"), 24);
+  assert.equal(min("okres najmu: 4–9 miesięcy (od września do czerwca)"), 4);
 });
 
 test("takes the shortest stated minimum, and an explicit minimum over a contract length", () => {

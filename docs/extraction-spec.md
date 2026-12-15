@@ -52,6 +52,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 - Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking.
 - Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno.
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
+- Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
 
 ### Usage-based costs
