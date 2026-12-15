@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>RentReveal browser model bench</title>
+<pre id="log"></pre>
+<script type="module">
+// Runs a WebLLM model on WebGPU over the listings in input.json and reports timing per listing.
+// input.json: { models: string[], system: string, items: { id: string, user: string }[] }
+import * as webllm from "https://esm.run/@mlc-ai/web-llm";
+
+const log = (s) => (document.getElementById("log").textContent += s + "\n");
+const input = await (await fetch("./input.json")).json();
+const result = { gpu: null, available: [], runs: [] };
+
+try {
+  const adapter = await navigator.gpu?.requestAdapter();
+  result.gpu = adapter ? (adapter.info?.description || adapter.info?.vendor || "webgpu") : null;
+  result.available = webllm.prebuiltAppConfig.model_list.map((m) => m.model_id).filter((id) => /qwen3|lfm|gemma|smol/i.test(id));
+  if (!adapter) throw new Error("no WebGPU adapter");
+
+  for (const model of input.models) {
+    const run = { model, loadSec: null, items: [], error: null };
+    result.runs.push(run);
+    try {
+      const t0 = performance.now();
+      const engine = await webllm.CreateMLCEngine(model, { initProgressCallback: (p) => log(`${model}: ${p.text}`) });
+      run.loadSec = (performance.now() - t0) / 1000;
+      for (const it of input.items) {
+        const t = performance.now();
+        const r = await engine.chat.completions.create({
+          messages: [{ role: "system", content: input.system }, { role: "user", content: it.user }],
+          temperature: 0,
+          max_tokens: 600,
+          extra_body: { enable_thinking: false },
+        });
+        run.items.push({
+          id: it.id,
+          sec: (performance.now() - t) / 1000,
+          promptTokens: r.usage?.prompt_tokens,
+          outTokens: r.usage?.completion_tokens,
+          prefillTps: r.usage?.extra?.prefill_tokens_per_s,
+          decodeTps: r.usage?.extra?.decode_tokens_per_s,
+          content: r.choices[0].message.content,
+        });
+        log(`${model} ${it.id}: ${((performance.now() - t) / 1000).toFixed(1)}s`);
+      }
+      await engine.unload();
+    } catch (e) {
+      run.error = String(e?.message || e);
+    }
+  }
+} catch (e) {
+  result.error = String(e?.message || e);
+}
+window.__benchResult = result;
+log("DONE");
+</script>
