@@ -46,7 +46,8 @@ WORDS = {"jedn": 1, "jeden": 1, "jednego": 1, "dw": 2, "dwa": 2, "dwóch": 2, "d
 
 def draft_deposit(desc: str, rent: int) -> int | None:
     """Best-effort pre-fill for the reviewer: an explicit amount near "kaucja", or N x rent ("dwukrotność czynszu")."""
-    m = re.search(r"kaucj\w*[^.\d]{0,40}?(\d[\d\s.]{1,8})\s*(?:zł|pln|zl)", desc, re.I)
+    m = re.search(r"kaucj\w*[^.\d]{0,40}?(\d[\d\s.]{1,8})\s*(?:zł|pln|zl)", desc, re.I) or re.search(
+        r"kaucj\w*(?:\s+(?:zwrotna|wynosi|w\s+wysokości|:|-|–))*\s*(\d{1,2}[\s.]?\d{3})\b", desc, re.I)
     if m:
         return int(re.sub(r"\D", "", m.group(1)))
     m = re.search(r"kaucj\w*[^.]{0,60}?\b(jedn|jeden|jednego|dw|dwa|dwóch|dwukrotn|trz|trzy|trzech|trzykrotn)\w*\s*(?:miesi|czynsz|krotn|odstęp)", desc, re.I)
