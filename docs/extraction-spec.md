@@ -99,6 +99,9 @@ Code, not the model, reads these facts, because listings phrase them in a few fi
 |---|---|---|
 | Minimum lease length | `leaseTerms` in `src/lease.ts`. The shortest stated minimum wins. "Najem długoterminowy" without a number is "long-term". | 142 found (25%) |
 | Najem okazjonalny | Not built. Keywords: "najem okazjonalny", "akt notarialny", "poddanie się egzekucji". | 81 found by keyword (14%) |
+| Deposit required, amount not given | Not built. Keywords: "zapytaj o kaucję", "kaucja do uzgodnienia", "wymagana kaucja" with no number after it. Show "Kaucja: do ustalenia" when the model finds no amount. | 26 found by keyword (4%) |
+| No agency fee | Not built. Keywords: "bez prowizji", "bez pośredników", "0% prowizji". | 90 found by keyword (16%) |
+| Agency fee | Not built. A stated percentage or amount near "prowizja" or "opłata agencyjna", or "zapytaj o … opłatę agencyjną" when undisclosed. OLX's `isBusiness` flag marks agency listings, which usually charge one. | 8 stated (1%), 1 undisclosed |
 
 ## Who produces what
 
