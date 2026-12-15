@@ -1,4 +1,5 @@
 import type { Costs, Listing } from "./domain.ts";
+import { SYSTEM_PROMPT } from "./prompt.ts";
 
 const DB = "rent-reveal";
 const STORE = "costs";
@@ -13,11 +14,11 @@ function open(): Promise<IDBDatabase> {
 }
 
 /**
- * Listing id + hash of everything the result depends on: description, price,
- * rent field and model. A changed price or model must not hit a stale entry.
+ * Listing id + hash of everything the result depends on: the listing text, price,
+ * rent field, model, and prompt. A changed rule in the prompt must not hit a stale entry.
  */
-export async function cacheKey(l: Listing, model: string): Promise<string> {
-  const input = JSON.stringify([l.description, l.price, l.rentField, model]);
+export async function cacheKey(l: Listing, model: string, prompt: string = SYSTEM_PROMPT): Promise<string> {
+  const input = JSON.stringify([l.title, l.description, l.price, l.rentField, model, prompt]);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
   const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return `${l.id}:${hex.slice(0, 32)}`;

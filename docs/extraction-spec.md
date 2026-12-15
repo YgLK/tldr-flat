@@ -118,6 +118,8 @@ Update all of these when a rule changes:
 - `research/label_template.html`: the hints on the labeling page.
 - `src/lease.ts`: the lease-length rule.
 
+The extension caches each answer under a hash of the listing text, price, fee field, model, and `SYSTEM_PROMPT` (`src/cache.ts`). A changed prompt re-extracts each listing once, the next time it is shown.
+
 ## Status
 
 | Item | State |
