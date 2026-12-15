@@ -13,7 +13,7 @@ function findCard(l: Listing): Element | null {
   return link?.closest('[data-testid="l-card"]') ?? null;
 }
 
-const STYLE = "display:inline-block;margin:4px 0 0 8px;padding:2px 8px;border-radius:4px;font:600 13px system-ui,sans-serif;";
+const STYLE = "display:inline-block;margin:4px 0 0 8px;padding:2px 8px;border-radius:4px;white-space:nowrap;font:600 13px system-ui,sans-serif;";
 const COLORS = { ok: "background:#0a7a3e;color:#fff;", grey: "background:#e4e6e8;color:#666;", error: "background:#fbe3e1;color:#a11;" };
 
 function place(card: Element, badge: HTMLElement) {
