@@ -32,6 +32,8 @@ def second_opinion_flags(draft: dict, sec: dict | None) -> list[str]:
         parts = [f"rent {sec['rent']}", f"admin {sec['admin_status']}" + (f" {sec['admin']}" if sec["admin_status"] == "stated" else "")]
         parts += [f"+{e['pln']} {e['label']}" for e in sec.get("extras", [])]
         flags.append(f"Sonnet disagrees: {round(total(sec))} zł ({', '.join(parts)})")
+    if bool(draft.get("metered")) != bool(sec.get("metered")):
+        flags.append(f"Usage-based costs: draft says {'yes' if draft.get('metered') else 'no'}, Sonnet says {'yes' if sec.get('metered') else 'no'}")
     if sec.get("ambiguous"):
         flags.append("Sonnet: ambiguous" + (f" ({sec['note']})" if sec.get("note") else ""))
     elif sec.get("note"):
