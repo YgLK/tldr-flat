@@ -56,8 +56,8 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
 - Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
-- Count a heating advance (zaliczka na C.O., zaliczka na ogrzewanie) as an extra.
-- Leave out advances for water, hot water, or electricity when the text says they are settled by usage or sizes them by the number of occupants. They set `metered` instead.
+- Count every advance (zaliczka) with a stated monthly amount as an extra, whatever it is for: prąd, media, C.O., ogrzewanie. You pay it every month and settle it later.
+- Exception: an advance the text sizes for more than one occupant ("w przypadku zakwaterowania 2 osób") is not your amount. Leave it out and set `metered`.
 - Leave out the landlord's own "total monthly cost" estimates. They often include optional items or assume several occupants.
 - Leave out a cost the text calls extra but gives no amount for ("internet dodatkowo płatny"). Record it in the label note.
 
