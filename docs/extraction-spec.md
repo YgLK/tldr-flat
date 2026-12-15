@@ -39,6 +39,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 
 - Mark `stated` when the text gives an amount, including approximate ones ("ok. 650 zł").
 - Mark `stated` when the text gives one fixed combined sum such as "czynsz + media 900 zł".
+- Mark `stated` when a fixed "media" or "opłaty" amount is the only charge besides the rent ("Czynsz: 2250 zł, Media: 700 zł"). The amount goes in `admin`, not in `extras`. When the text also gives a separate admin fee, the media amount is an extra instead.
 - Mark `stated` when `rentField` is above 1 zł and nothing in the text contradicts it.
 - Mark `none` when the text says there is no fee or that it is included: bezczynszowe, w cenie, wliczony, brak czynszu.
 - Mark `unknown` in every other case.
