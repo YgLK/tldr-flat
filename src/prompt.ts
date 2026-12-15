@@ -19,7 +19,7 @@ Rules:
 - A bare utility amount ("prąd: 150 zł") is metered; it is a fixed extra only if called zaliczka, ryczałt or stała opłata.
 - If the admin fee is given per person, use the 1-person figure; if it is given only for a larger household ("900 zł dla 2 osób"), use it as given.
 - For a fee range ("1100–1200 zł"), use the higher figure. Ignore a czynsz field equal to or above PRICE (1900 of 1900, 80000 of 2000): it is a repeated price or a typo, not the admin fee.
-- If the rent includes the fees ("2700 zł z opłatami"): when that amount equals PRICE + the czynsz field (3100 = 2400 + 700), base_rent is PRICE and the admin fee is the field; if the text gives both the rent and the all-in amount ("Cena 2600 + opłaty = całość 3750"), base_rent is the rent and the admin fee is the difference (1150); otherwise base_rent is the whole amount and admin kind is "none". Ignore promotions ("1 miesiąc gratis"). If the listing offers several units at different prices, report the unit whose price matches PRICE (else the first one listed).
+- If the rent includes the fees ("2700 zł z opłatami"): when that amount equals PRICE + the czynsz field (3100 = 2400 + 700), base_rent is PRICE and the admin fee is the field; otherwise base_rent is the whole amount and admin kind is "none". Ignore promotions ("1 miesiąc gratis"). If the listing offers several units at different prices, report the unit whose price matches PRICE (else the first one listed).
 - Count each cost once. Listings often repeat the same charge in two places or in a translated section.
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.`;
 

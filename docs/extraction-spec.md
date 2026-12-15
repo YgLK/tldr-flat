@@ -52,7 +52,6 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Treat a `rentField` equal to or above the price as missing: it is a repeated price (1 900 of 1 900) or a typo (80 000 of 2 000). Code drops it before the model sees the listing (`usableRentField`). In 505 listings the highest real field was 73% of the price.
 - When the rent includes the fees ("2 700 zł z opłatami", "wraz z opłatami administracyjnymi"):
   - If the all-in amount equals price + `rentField` (3 100 = 2 400 + 700), keep the split: `rent` = price, admin fee stated = `rentField`. Same total, and the user also learns the admin fee.
-  - If the text gives the rent and the all-in amount separately ("Cena 2600 + opłaty = całość z mediami i internetem 3750 zł"), `rent` = the rent and the admin fee is stated as the difference (1 150). The text beats the field (900).
   - Otherwise put the whole amount in `rent` and mark the admin fee `none`.
 - Ignore promotions ("1 miesiąc gratis"). The badge shows the regular monthly cost.
 - When one listing offers several units at different prices ("Lokal 126, 16 m² – 2 900 zł; Lokal 109, 31 m² – 4 000 zł"), label the unit whose price matches PRICE (usually the cheapest, the one in the title). If none matches, use the first unit listed. Costs stated for all units apply to it.
