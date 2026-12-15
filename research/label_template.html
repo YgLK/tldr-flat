@@ -41,18 +41,18 @@
   </section>
   <form id="form" autocomplete="off">
     <label>Rent to the owner (zł)</label>
-    <input type="number" id="rent">
+    <input type="number" id="rent" step="any">
     <label>Admin fee</label>
     <div class="radios">
       <label><input type="radio" name="st" value="stated"> stated</label>
       <label><input type="radio" name="st" value="none"> none / included</label>
       <label><input type="radio" name="st" value="unknown"> not stated</label>
     </div>
-    <input type="number" id="admin" placeholder="amount if stated">
+    <input type="number" id="admin" step="any" placeholder="amount if stated">
     <label>Other fixed monthly costs, one per line: <code>200 parking</code></label>
     <textarea id="extras"></textarea>
     <label>Kaucja / deposit (zł, one-time, not in total; empty if not stated)</label>
-    <input type="number" id="deposit" placeholder="not stated">
+    <input type="number" id="deposit" step="any" placeholder="not stated">
     <label><input type="checkbox" id="metered"> usage-based costs on top (prąd/woda wg zużycia)</label>
     <label><input type="checkbox" id="ambiguous"> ambiguous: exclude from scoring</label>
     <label>Note</label>
@@ -95,7 +95,7 @@ function current() {
     admin_status: st,
     admin: st === "stated" ? Math.round(Number($("admin").value) || 0) : 0,
     extras: parseExtras($("extras").value),
-    deposit: $("deposit").value.trim() === "" ? null : Number($("deposit").value),
+    deposit: $("deposit").value.trim() === "" ? null : Math.round(Number($("deposit").value)),
     metered: $("metered").checked,
     ambiguous: $("ambiguous").checked,
     note: $("note").value.trim(),
