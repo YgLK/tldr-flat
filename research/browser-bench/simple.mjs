@@ -22,7 +22,7 @@ export function pickListings(labels) {
 }
 
 export const SIMPLE_SYSTEM = `Read a Polish flat rental listing and return JSON with the monthly costs:
-rent = base rent paid to the owner (odstępne, czynsz najmu, cena). If the description states a different rent than PRICE, use the description.
+rent = base rent paid to the owner (odstępne, czynsz najmu, cena). If the description states a different rent than PRICE, use the description. If the description itself gives two different rents (e.g. Polish and English parts disagree), use the one equal to PRICE.
 admin_status = "stated" if an admin fee (czynsz administracyjny, opłaty administracyjne, czynsz + media as one fixed sum) is given, "none" if the text says there is none or it is included (bezczynszowe, w cenie, brak czynszu), else "unknown".
 admin = that admin fee in zł, 0 if none or unknown. A fixed "media"/"opłaty" sum that is the only charge besides rent is the admin fee. If it differs by season, use the higher figure. The field "czynsz (dodatkowo)" of 0 or 1 is a placeholder; trust the description. A field equal to or above PRICE is a repeated price or a typo; ignore it.
 extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none. Not optional costs and not surcharges for a second person or a pet.

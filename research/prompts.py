@@ -6,7 +6,7 @@ PROMPT='''You extract monthly rental costs from a Polish OLX flat listing. Retur
  "metered":[{"label":str,"estimate_pln":number|null,"quote":str}]}
 Rules:
 - "quote" must be copied VERBATIM from the listing text (or be exactly "FIELD" when the value comes only from the structured czynsz field).
-- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner). If the description states a different rent than PRICE, use the description.
+- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner). If the description states a different rent than PRICE, use the description. If the description itself gives two different rents (e.g. Polish and English parts disagree), use the one equal to PRICE.
 - admin = czynsz administracyjny / opłaty administracyjne / czynsz do spółdzielni, or a fixed combined "czynsz + media" amount. kind "none" ONLY if the text says there is none or it is included (bezczynszowe, w cenie, wliczony, brak czynszu). If nothing is said and the field is missing/0/1, use "unknown".
 - A fixed "media" or "opłaty" amount that is the only charge besides the rent is the admin fee (kind "stated"), not a fixed extra.
 - If the admin fee differs by season (e.g. 550 zł outside and 700 zł in the heating season), use the HIGHER figure.

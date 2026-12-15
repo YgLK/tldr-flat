@@ -34,6 +34,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 
 - Use the base rent the text states. It usually equals the OLX price.
 - When the text and the OLX price disagree, use the text. The price field can be stale, and some landlords set it low to appear in cheaper searches.
+- When the text gives two different rents (the Polish part says 3 600, the English part and the price say 3 400), use the one that matches the OLX price. Note both.
 - Ignore discounts for long stays unless they are the only price given.
 
 ### Admin fee
