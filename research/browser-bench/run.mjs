@@ -5,51 +5,20 @@ import { chromium } from "playwright-core";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { SYSTEM_PROMPT, userMessage } from "../../src/prompt.ts";
-import { parseListings } from "../../src/olx-state.ts";
 import { parseCosts, parseModelJson, monthlyTotal } from "../../src/costs.ts";
+import { SCHEMA, SHOTS, SIMPLE_LABELS, SIMPLE_SYSTEM, pickListings, scoreSimple } from "./simple.mjs";
 
 const here = new URL(".", import.meta.url).pathname;
 const data = new URL("../data/", import.meta.url).pathname;
 const models = (process.argv[2] ?? "Qwen3-0.6B-q4f16_1-MLC,Qwen3-1.7B-q4f16_1-MLC").split(",");
 
-// Same hand labels as research/eval.py (fixed monthly total), keyed by listing id.
-const ads = JSON.parse(readFileSync(data + "ads.json", "utf8"));
-// SIMPLE=1: short prompt, two worked examples, a flat answer without quotes, and schema-constrained JSON,
-// over all 20 labels. Measures whether a model can find the numbers at all, separate from formatting.
+// SIMPLE=1 runs the shared short-answer task from simple.mjs over all 20 labels; otherwise the
+// extension's full prompt over 8 of them.
 const SIMPLE = process.env.SIMPLE === "1";
 const LABELS = SIMPLE
-  ? { 4: [[3440], "none"], 15: [[2300], "none"], 24: [[3950], "stated"], 27: [[4100], "stated"], 33: [[1600], "none"], 34: [[2099, 2100], "none"],
-      36: [[2500], "none"], 40: [[2635, 3000, 3035], "any"], 41: [[2500], "any"], 46: [[3750], "stated"], 47: [[1499, 1500], "none"], 49: [[2300], "none"],
-      0: [[2880, 3080], "stated"], 6: [[1660], "stated"], 11: [[1999, 2199], "stated"], 17: [[3278, 3333], "stated"], 22: [[2070], "stated"],
-      29: [[4130], "stated"], 37: [[3200], "stated"], 44: [[3500], "stated"] }
+  ? SIMPLE_LABELS
   : { 4: [[3440]], 24: [[3950]], 27: [[4100]], 34: [[2099, 2100]], 46: [[3750]], 0: [[2880, 3080]], 17: [[3278, 3333]], 44: [[3500]] };
-const byId = Object.fromEntries(parseListings(readFileSync(data + "page.html", "utf8")).map((l) => [l.id, l]));
-const picked = Object.entries(LABELS).map(([i, [acc, kind]]) => ({ listing: byId[String(ads[i].id)], acc, kind }));
-
-const SIMPLE_SYSTEM = `Read a Polish flat rental listing and return JSON with the monthly costs:
-rent = base rent paid to the owner (odstępne, czynsz najmu, cena).
-admin_status = "stated" if an admin fee (czynsz administracyjny, opłaty administracyjne, czynsz + media as one fixed sum) is given, "none" if the text says there is none or it is included (bezczynszowe, w cenie, brak czynszu), else "unknown".
-admin = that admin fee in zł, 0 if none or unknown. The field "czynsz (dodatkowo)" of 0 or 1 is a placeholder; trust the description.
-extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none.
-metered = true if some costs are paid by usage (prąd/woda wg zużycia, wg liczników).
-Ignore kaucja and prowizja.`;
-const SHOTS = [
-  { role: "user", content: "TITLE: Kawalerka Podgórze\nPRICE: 2100 zł\nFIELD czynsz (dodatkowo): 1\nDESCRIPTION:\nWynajmę kawalerkę 28 m2. Cena najmu 2100 zł + czynsz administracyjny 450 zł + internet 50 zł. Prąd wg licznika. Kaucja 2100 zł." },
-  { role: "assistant", content: '{"rent":2100,"admin_status":"stated","admin":450,"extras":50,"metered":true}' },
-  { role: "user", content: "TITLE: 2 pokoje bezczynszowe Nowa Huta\nPRICE: 2400 zł\nFIELD czynsz (dodatkowo): null\nDESCRIPTION:\nMieszkanie bezczynszowe, opłaty administracyjne są w cenie najmu. Ryczałt za ogrzewanie 200 zł miesięcznie. Media według zużycia ok. 300 zł. Kaucja 2400 zł." },
-  { role: "assistant", content: '{"rent":2400,"admin_status":"none","admin":0,"extras":200,"metered":true}' },
-];
-const SCHEMA = {
-  type: "object",
-  properties: {
-    rent: { type: "integer" },
-    admin_status: { type: "string", enum: ["stated", "none", "unknown"] },
-    admin: { type: "integer" },
-    extras: { type: "integer" },
-    metered: { type: "boolean" },
-  },
-  required: ["rent", "admin_status", "admin", "extras", "metered"],
-};
+const picked = pickListings(LABELS);
 
 const input = {
   models,
@@ -91,11 +60,10 @@ for (const run of res.runs) {
     const want = picked[k];
     try {
       if (SIMPLE) {
-        const j = parseModelJson(it.content.replace(/<think>[\s\S]*?<\/think>/, ""));
-        const total = j.rent + (j.admin_status === "stated" ? j.admin : 0) + j.extras;
-        if (want.acc.includes(total)) correct++;
-        else misses.push(`${want.listing.title.slice(0, 40)}: got ${total} (${it.content.replace(/<think>[\s\S]*?<\/think>/, "").trim()}) want ${want.acc.join("/")}`);
-        if (want.kind === "any" || j.admin_status === want.kind) kindOk++;
+        const r = scoreSimple(it.content, want);
+        if (r.ok) correct++;
+        else misses.push(`${want.listing.title.slice(0, 40)}: got ${r.total} want ${want.acc.join("/")}`);
+        if (r.kindOk) kindOk++;
       } else {
         const total = monthlyTotal(parseCosts(parseModelJson(it.content), want.listing)).fixed;
         if (want.acc.includes(total)) correct++;
