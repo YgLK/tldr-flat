@@ -9,13 +9,14 @@ export function quoteSource(l: Listing): string {
 
 type Obj = Record<string, unknown>;
 const isObj = (x: unknown): x is Obj => typeof x === "object" && x !== null && !Array.isArray(x);
-const pln = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : null);
+/** Amounts are whole złoty: round each one here so totals match per-item rounded labels (447.23 + 132.37 -> 579, not 580). */
+const pln = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? Math.round(x) : null);
 
 /** A quote holds if it is verbatim in the listing, or a sentinel backed by the structured value. */
 function quoteHolds(quote: unknown, amountPln: number | null, l: Listing, source: string): quote is string {
   if (typeof quote !== "string" || quote.trim() === "") return false;
-  if (quote === FIELD_QUOTE) return l.rentField !== null && amountPln === l.rentField;
-  if (quote === PRICE_QUOTE) return amountPln === l.price;
+  if (quote === FIELD_QUOTE) return l.rentField !== null && amountPln === Math.round(l.rentField);
+  if (quote === PRICE_QUOTE) return amountPln === Math.round(l.price);
   return source.includes(norm(quote));
 }
 

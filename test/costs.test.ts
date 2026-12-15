@@ -94,3 +94,23 @@ test("model JSON in a code fence parses; non-object output is rejected", () => {
   assert.deepEqual(parseModelJson('```json\n{"a":1}\n```'), { a: 1 });
   assert.throws(() => parseCosts([], placeholder));
 });
+
+test("rounds each amount to whole złoty before summing", async () => {
+  const { parseCosts, monthlyTotal } = await import("../src/costs.ts");
+  const l = { id: "1", url: "", title: "Mieszkanie", price: 2400, rentField: null, areaM2: null, rooms: null, geo: { lat: 0, lon: 0, exact: false },
+    description: "CENA WYNAJMU: 2400,00 zł + opłaty eksploatacyjne stałe 447,23 zł oraz zaliczka na C.O. 132,37 zł" };
+  const c = parseCosts({
+    base_rent: { pln: 2400, quote: "PRICE" },
+    admin: { kind: "stated", pln: 447.23, quote: "opłaty eksploatacyjne stałe 447,23 zł" },
+    fixed_extras: [{ label: "zaliczka na C.O.", pln: 132.37, quote: "zaliczka na C.O. 132,37 zł", mandatory: true }],
+    metered: [],
+  }, l);
+  assert.equal(monthlyTotal(c).fixed, 2979);
+});
+
+test("an admin fee taken from a decimal fee field still validates after rounding", () => {
+  const l = { id: "2", url: "", title: "M", price: 2600, rentField: 786.34, areaM2: null, rooms: null, geo: { lat: 0, lon: 0, exact: false }, description: "Mieszkanie 40m2" };
+  const c = parseCosts({ base_rent: { pln: 2600, quote: "PRICE" }, admin: { kind: "stated", pln: 786.34, quote: "FIELD" }, fixed_extras: [], metered: [] }, l);
+  assert.equal(c.admin.kind, "stated");
+  assert.equal(monthlyTotal(c).fixed, 3386);
+});
