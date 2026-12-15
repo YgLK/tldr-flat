@@ -33,7 +33,7 @@ Source layout: `src/domain.ts` (types), `src/olx-state.ts` (parses the page's in
 
 ## Privacy
 
-The listing's title, price, rent field and description are sent to OpenRouter with your own API key, once per listing (results are cached in the browser's IndexedDB). Nothing else leaves the browser: no analytics, no other servers. The key is stored in `chrome.storage.local` on your machine, unencrypted.
+The listing's title, price, rent field and description are sent to OpenRouter with your own API key, once per listing (results are cached in the browser's IndexedDB). Nothing else leaves the browser: no analytics, no other servers. The key is stored in `chrome.storage.local` on your machine, unencrypted. The options page shows your running OpenRouter spend (the `usage.cost` OpenRouter returns per call), stored locally and resettable.
 
 ## Limits
 
