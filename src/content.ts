@@ -24,13 +24,39 @@ function place(card: Element, badge: HTMLElement) {
   (price ?? card).append(badge);
 }
 
+// One shared tooltip, shown instantly; the native `title` tooltip waits ~1s and can't be sped up.
+const TIP = "position:fixed;z-index:2147483647;max-width:420px;padding:8px 10px;border-radius:8px;background:#1f2328;color:#fff;font:13px/1.45 system-ui,sans-serif;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;display:none;";
+let tip: HTMLElement | null = null;
+
+function showTip(anchor: HTMLElement, text: string) {
+  if (!tip) {
+    tip = document.createElement("div");
+    tip.style.cssText = TIP;
+    document.body.append(tip);
+    addEventListener("scroll", hideTip, { passive: true, capture: true });
+  }
+  tip.textContent = text;
+  tip.style.display = "block";
+  const a = anchor.getBoundingClientRect();
+  const t = tip.getBoundingClientRect();
+  const below = a.bottom + 6 + t.height <= innerHeight;
+  tip.style.top = `${below ? a.bottom + 6 : Math.max(6, a.top - 6 - t.height)}px`;
+  tip.style.left = `${Math.max(6, Math.min(a.right - t.width, innerWidth - t.width - 6))}px`;
+}
+
+function hideTip() {
+  if (tip) tip.style.display = "none";
+}
+
 function makeBadge(text: string, tooltip: string, color: keyof typeof COLORS): HTMLElement {
   const wrap = document.createElement("span");
   wrap.dataset.rentreveal = "";
   wrap.style.cssText = WRAP;
   const pill = document.createElement("span");
   pill.style.cssText = STYLE + COLORS[color];
-  pill.title = tooltip;
+  pill.setAttribute("aria-label", `${text}. ${tooltip}`);
+  pill.addEventListener("mouseenter", () => showTip(pill, tooltip));
+  pill.addEventListener("mouseleave", hideTip);
   pill.textContent = text;
   wrap.append(pill);
   return wrap;
