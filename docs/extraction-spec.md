@@ -130,3 +130,4 @@ The extension caches each answer under a hash of the listing text, price, fee fi
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
 | Student model | Not trained |
+| Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English and 2% in Ukrainian or Russian. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |
