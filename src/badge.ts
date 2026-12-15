@@ -1,0 +1,34 @@
+import { monthlyTotal } from "./costs.ts";
+import { FIELD_QUOTE, PRICE_QUOTE, type Amount, type Costs, type Listing } from "./domain.ts";
+
+/** 3950 -> "3 950 zł" (no-break spaces; Intl pl-PL skips grouping for 4 digits). */
+export function formatPln(n: number): string {
+  return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} zł`;
+}
+
+export function describeCosts(c: Costs): { text: string; tooltip: string } {
+  const { fixed, adminUnknown, hasMetered } = monthlyTotal(c);
+  const text = formatPln(fixed) + (adminUnknown ? " + czynsz?" : "") + (hasMetered ? " + media" : "");
+
+  const src = (q: string) =>
+    q === PRICE_QUOTE ? "cena z ogłoszenia" : q === FIELD_QUOTE ? "pole „Czynsz (dodatkowo)”" : `„${q}”`;
+  const line = (label: string, a: Amount) => `${label}: ${formatPln(a.pln)} (${src(a.quote)})`;
+
+  const lines = [line("Czynsz najmu", c.base)];
+  if (c.admin.kind === "stated") lines.push(line("Czynsz administracyjny", c.admin.amount));
+  else if (c.admin.kind === "none") lines.push(`Czynsz administracyjny: brak (${src(c.admin.quote)})`);
+  else lines.push("Czynsz administracyjny: nie podano");
+  for (const e of c.fixedExtras) lines.push(line(e.label, e));
+  for (const m of c.metered) {
+    const est = m.estimatePln === null ? "" : ` ~${formatPln(m.estimatePln)}`;
+    lines.push(`${m.label} (wg zużycia)${est} (${src(m.quote)})`);
+  }
+  lines.push(`Razem stałe: ${formatPln(fixed)}`);
+  return { text, tooltip: lines.join("\n") };
+}
+
+/** Shown before the model answers: what OLX itself says. */
+export function describePending(l: Listing): { text: string; tooltip: string } {
+  const rent = l.rentField !== null && l.rentField > 1 ? ` + ${formatPln(l.rentField)}` : "";
+  return { text: `${formatPln(l.price)}${rent} …`, tooltip: "Liczenie kosztów…" };
+}
