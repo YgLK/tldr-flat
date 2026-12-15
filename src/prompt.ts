@@ -1,0 +1,19 @@
+import type { Listing } from "./domain.ts";
+
+export const SYSTEM_PROMPT = `You extract monthly rental costs from a Polish OLX flat listing. Return ONLY JSON:
+{"base_rent":{"pln":number,"quote":str},
+ "admin":{"kind":"stated"|"none"|"unknown","pln":number|null,"quote":str|null},
+ "fixed_extras":[{"label":str,"pln":number,"quote":str,"mandatory":bool}],
+ "metered":[{"label":str,"estimate_pln":number|null,"quote":str}]}
+Rules:
+- "quote" must be copied VERBATIM from the listing text (or be exactly "FIELD" when the value comes only from the structured czynsz field).
+- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner).
+- admin = czynsz administracyjny / opłaty administracyjne / czynsz do spółdzielni, or a fixed combined "czynsz + media" amount. kind "none" ONLY if the text says there is none or it is included (bezczynszowe, w cenie, wliczony, brak czynszu). If nothing is said and the field is missing/0/1, use "unknown".
+- The structured field "czynsz (dodatkowo)" is often wrong: 0/1 zł usually means a placeholder. Trust the description over the field.
+- fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość).
+- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given.
+- Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.`;
+
+export function userMessage(l: Listing): string {
+  return `TITLE: ${l.title}\nPRICE: ${l.price} zł\nFIELD czynsz (dodatkowo): ${l.rentField}\nDESCRIPTION:\n${l.description}`;
+}
