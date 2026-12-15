@@ -33,6 +33,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 ### Rent
 
 - Use the base rent the text states. It usually equals the OLX price.
+- When the text and the OLX price disagree, use the text. The price field can be stale, and some landlords set it low to appear in cheaper searches.
 - Ignore discounts for long stays unless they are the only price given.
 
 ### Admin fee
@@ -58,6 +59,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 ### Usage-based costs
 
 - Set `metered` only when the text says some costs depend on usage: wg zużycia, wg liczników, media dodatkowo.
+- Set `metered` when the text excludes a utility from a fixed sum: "wszystkie opłaty oprócz prądu" (or "oprócz światła").
 - Leave it unset when the text says nothing. Do not infer it, even though most tenants pay for electricity.
 
 ### Deposit
@@ -82,7 +84,6 @@ Decide each before the teacher labels the training data, then move it to [Labeli
 | Case | Example | Suggested rule |
 |---|---|---|
 | Cost listed without "optional" or "mandatory" | "miejsce postojowe 200 zł" in the cost list | Count it, and note it. |
-| Rent in the text differs from the OLX price | Text says 2 500 zł, price field says 2 300 zł | Use the text. |
 | Deposit that depends on lease length | 2 363 zł for 24 months, more for 12 | Use the amount for the longest stated lease. |
 
 ## Rule-based facts

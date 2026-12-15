@@ -6,11 +6,11 @@ PROMPT='''You extract monthly rental costs from a Polish OLX flat listing. Retur
  "metered":[{"label":str,"estimate_pln":number|null,"quote":str}]}
 Rules:
 - "quote" must be copied VERBATIM from the listing text (or be exactly "FIELD" when the value comes only from the structured czynsz field).
-- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner).
+- base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner). If the description states a different rent than PRICE, use the description.
 - admin = czynsz administracyjny / opłaty administracyjne / czynsz do spółdzielni, or a fixed combined "czynsz + media" amount. kind "none" ONLY if the text says there is none or it is included (bezczynszowe, w cenie, wliczony, brak czynszu). If nothing is said and the field is missing/0/1, use "unknown".
 - A fixed "media" or "opłaty" amount that is the only charge besides the rent is the admin fee (kind "stated"), not a fixed extra.
 - If the admin fee differs by season (e.g. 550 zł outside and 700 zł in the heating season), use the HIGHER figure.
 - The structured field "czynsz (dodatkowo)" is often wrong: 0/1 zł usually means a placeholder. Trust the description over the field.
 - fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość) or if it applies only on a condition (second person, pet).
-- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given.
+- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given. A utility excluded from a fixed sum ("wszystkie opłaty oprócz prądu/światła") is metered.
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.'''

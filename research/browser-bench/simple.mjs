@@ -22,11 +22,11 @@ export function pickListings(labels) {
 }
 
 export const SIMPLE_SYSTEM = `Read a Polish flat rental listing and return JSON with the monthly costs:
-rent = base rent paid to the owner (odstępne, czynsz najmu, cena).
+rent = base rent paid to the owner (odstępne, czynsz najmu, cena). If the description states a different rent than PRICE, use the description.
 admin_status = "stated" if an admin fee (czynsz administracyjny, opłaty administracyjne, czynsz + media as one fixed sum) is given, "none" if the text says there is none or it is included (bezczynszowe, w cenie, brak czynszu), else "unknown".
 admin = that admin fee in zł, 0 if none or unknown. A fixed "media"/"opłaty" sum that is the only charge besides rent is the admin fee. If it differs by season, use the higher figure. The field "czynsz (dodatkowo)" of 0 or 1 is a placeholder; trust the description.
 extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none. Not optional costs and not surcharges for a second person or a pet.
-metered = true if some costs are paid by usage (prąd/woda wg zużycia, wg liczników).
+metered = true if some costs are paid by usage (prąd/woda wg zużycia, wg liczników), or a utility is excluded from a fixed sum ("oprócz prądu").
 Ignore kaucja and prowizja.`;
 
 export const SHOTS = [
