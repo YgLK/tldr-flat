@@ -6,7 +6,7 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while
 
 - the number is rent + stated admin fee + mandatory fixed extras
 - `+?` means the admin fee is not stated anywhere
-- `⚡` means usage-metered costs exist and are not included
+- `⚡` means usage-based bills (electricity, gas, water) come on top and are not in the total
 - hover the badge to see each item with its quote
 
 Above the results there is a monthly budget field. Flats whose best-known total exceeds it move to the bottom of the list and are greyed out. Before the model answers, the best-known total is the price plus OLX's fee field (placeholders of 0/1 zł ignored); totals only grow, so a flat over the limit never comes back under it. The limit is remembered between pages.

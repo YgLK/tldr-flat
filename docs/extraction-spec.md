@@ -22,8 +22,8 @@ The badge shows the total with these flags:
 | Badge | Condition |
 |---|---|
 | `3 700 zł` | Admin fee known, no usage-based costs |
-| `3 700 zł ⚡` | `metered` is true |
-| `3 700 zł +?` | `admin_status` is `unknown` |
+| `3 700 zł ⚡` | `metered` is true: prąd, gaz or woda are paid by usage and are **not** in the 3 700. Tooltip: "⚡ nie wliczono: prąd, gaz, woda wg zużycia" |
+| `3 700 zł +?` | `admin_status` is `unknown`: the admin fee is **not** in the 3 700 |
 | `3 700 zł +? ⚡` | Both |
 
 ## Labeling rules
