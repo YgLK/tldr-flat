@@ -9,6 +9,8 @@ Rules:
 - "quote" must be copied VERBATIM from the listing text (or be exactly "FIELD" when the value comes only from the structured czynsz field).
 - base_rent = odstępne / czynsz najmu / cena najmu (what goes to the owner).
 - admin = czynsz administracyjny / opłaty administracyjne / czynsz do spółdzielni, or a fixed combined "czynsz + media" amount. kind "none" ONLY if the text says there is none or it is included (bezczynszowe, w cenie, wliczony, brak czynszu). If nothing is said and the field is missing/0/1, use "unknown".
+- A fixed "media" or "opłaty" amount that is the only charge besides the rent is the admin fee (kind "stated"), not a fixed extra.
+- If the admin fee differs by season (e.g. 550 zł outside and 700 zł in the heating season), use the HIGHER figure.
 - The structured field "czynsz (dodatkowo)" is often wrong: 0/1 zł usually means a placeholder. Trust the description over the field.
 - fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość).
 - metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given.

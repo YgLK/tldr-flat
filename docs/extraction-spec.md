@@ -45,6 +45,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 - Mark `unknown` in every other case.
 - Treat a `rentField` of 0 or 1 zł as a placeholder, not as "no fee".
 - For per-person amounts, use the figure for one person.
+- When the fee differs by season ("550 zł poza sezonem grzewczym, 700 zł w sezonie"), use the higher figure. Record both in the label note. The higher figure never understates the winter cost.
 
 ### Extras
 
@@ -79,7 +80,6 @@ Decide each before the teacher labels the training data, then move it to [Labeli
 
 | Case | Example | Suggested rule |
 |---|---|---|
-| Seasonal admin fee | 470 zł in summer, 650 zł in winter | Use the higher figure. It is the safer number for a budget. |
 | Cost listed without "optional" or "mandatory" | "miejsce postojowe 200 zł" in the cost list | Count it, and note it. |
 | Rent in the text differs from the OLX price | Text says 2 500 zł, price field says 2 300 zł | Use the text. |
 | Deposit that depends on lease length | 2 363 zł for 24 months, more for 12 | Use the amount for the longest stated lease. |
