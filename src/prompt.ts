@@ -15,6 +15,10 @@ Rules:
 - fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość) or if it applies only on a condition (second person, pet).
 - metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given. Every advance (zaliczka) with a stated monthly amount is a fixed extra (prąd, media, C.O.); only an advance sized for more than one occupant is metered instead. A utility excluded from a fixed sum ("wszystkie opłaty oprócz prądu/światła") is metered.
 - Report every amount in whole złoty, rounded to the nearest (447,23 zł -> 447; 132,50 zł -> 133).
+- A cost listed with an amount and not marked optional counts as mandatory.
+- A bare utility amount ("prąd: 150 zł") is metered; it is a fixed extra only if called zaliczka, ryczałt or stała opłata.
+- For a fee range ("1100–1200 zł"), use the higher figure. Ignore an implausible czynsz field (e.g. 80000).
+- If the rent includes the fees ("2700 zł z opłatami"), base_rent is the whole amount and admin kind is "none".
 - Count each cost once. Listings often repeat the same charge in two places or in a translated section.
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.`;
 

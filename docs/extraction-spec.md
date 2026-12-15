@@ -47,15 +47,20 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Mark `unknown` in every other case.
 - Treat a `rentField` of 0 or 1 zł as a placeholder, not as "no fee".
 - For per-person amounts, use the figure for one person.
+- For a range ("1100–1200 zł"), use the higher figure.
+- Treat an implausible `rentField` (80 000 zł) as missing.
+- When the rent includes the fees ("2 700 zł z opłatami", "wraz z opłatami administracyjnymi"), put the whole amount in `rent` and mark the admin fee `none`.
 - When the fee differs by season ("550 zł poza sezonem grzewczym, 700 zł w sezonie"), use the higher figure. Record both in the label note. The higher figure never understates the winter cost.
 
 ### Extras
 
 - Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking.
+- Count a cost the text lists with an amount and does not mark optional ("miejsce postojowe 200 zł" in the cost list). Note it in the label.
 - Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno.
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
 - Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
+- Treat a bare utility amount ("prąd: 150 zł") as an estimate of usage, so it sets `metered`. It is an extra only when the text calls it a zaliczka, ryczałt, or stała opłata.
 - Count every advance (zaliczka) with a stated monthly amount as an extra, whatever it is for: prąd, media, C.O., ogrzewanie. You pay it every month and settle it later.
 - Exception: an advance the text sizes for more than one occupant ("w przypadku zakwaterowania 2 osób") is not your amount. Leave it out and set `metered`.
 - Leave out the landlord's own "total monthly cost" estimates. They often include optional items or assume several occupants.
@@ -88,7 +93,6 @@ Decide each before the teacher labels the training data, then move it to [Labeli
 
 | Case | Example | Suggested rule |
 |---|---|---|
-| Cost listed without "optional" or "mandatory" | "miejsce postojowe 200 zł" in the cost list | Count it, and note it. |
 | Deposit that depends on lease length | 2 363 zł for 24 months, more for 12 | Use the amount for the longest stated lease. |
 
 ## Rule-based facts
