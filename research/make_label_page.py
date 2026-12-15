@@ -65,9 +65,11 @@ def main() -> None:
             if line:
                 a = json.loads(line)
                 ads[str(a["id"])] = (p.stem, a)
-    second = {}
+    second, deposits = {}, {}
     for f in (DATA / "second_opinion").glob("out_*.json"):
         second.update(json.loads(f.read_text()))
+    for f in (DATA / "second_opinion").glob("deposit_*.json"):
+        deposits.update(json.loads(f.read_text()))
     items = []
     for i in ids:
         city, a = ads[i]
@@ -79,9 +81,13 @@ def main() -> None:
             "description": clean(a["description"]),
             "draft": {"rent": d.get("rent"), "admin_status": d.get("admin_status", "unknown"), "admin": d.get("admin", 0),
                       "extras": [{"label": e["label"], "pln": e["pln"]} for e in d.get("extras", [])],
-                      "metered": d.get("metered", False)},
-            "flags": d.get("flags", []) + second_opinion_flags(d, second.get(i)),
-            "draftDeposit": draft_deposit(clean(a["description"]), a["price"]["regularPrice"]["value"]),
+                      # Tick only when both labelers say so: the draft model over-ticks this box.
+                      "metered": bool(d.get("metered")) and bool((second.get(i) or {"metered": True}).get("metered"))},
+            "flags": d.get("flags", []) + second_opinion_flags(d, second.get(i))
+            + ([f"Kaucja: {deposits[i]['note']}"] if deposits.get(i, {}).get("note") else []),
+            # Sonnet read every listing for its deposit; the regex only fills listings it has not covered.
+            "draftDeposit": deposits[i]["deposit"] if i in deposits
+            else draft_deposit(clean(a["description"]), a["price"]["regularPrice"]["value"]),
         })
     page = (ROOT / "label_template.html").read_text().replace("/*ITEMS*/[]", json.dumps(items, ensure_ascii=False))
     out = DATA / "label.html"
