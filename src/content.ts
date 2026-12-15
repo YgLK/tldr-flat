@@ -13,23 +13,27 @@ function findCard(l: Listing): Element | null {
   return link?.closest('[data-testid="l-card"]') ?? null;
 }
 
-const STYLE = "display:inline-block;margin:4px 0 0 8px;padding:2px 8px;border-radius:4px;white-space:nowrap;font:600 13px system-ui,sans-serif;";
+// The wrapper takes a full line inside OLX's wrapping, right-aligned price block, so the pill sits under the price.
+const WRAP = "display:block;width:100%;flex:0 0 100%;text-align:right;margin-top:6px;line-height:0;";
+const STYLE = "display:inline-block;box-sizing:border-box;height:22px;padding:0 8px;border-radius:11px;white-space:nowrap;font-family:inherit;font-weight:600;font-size:12px;line-height:22px;vertical-align:top;";
 const COLORS = { ok: "background:#0a7a3e;color:#fff;", grey: "background:#e4e6e8;color:#666;", error: "background:#fbe3e1;color:#a11;" };
 
 function place(card: Element, badge: HTMLElement) {
   card.querySelector("[data-rentreveal]")?.remove();
   const price = card.querySelector('[data-testid="ad-price"]');
-  if (price) price.after(badge);
-  else card.append(badge);
+  (price ?? card).append(badge);
 }
 
 function makeBadge(text: string, tooltip: string, color: keyof typeof COLORS): HTMLElement {
-  const el = document.createElement("span");
-  el.dataset.rentreveal = "";
-  el.style.cssText = STYLE + COLORS[color];
-  el.title = tooltip;
-  el.textContent = text;
-  return el;
+  const wrap = document.createElement("span");
+  wrap.dataset.rentreveal = "";
+  wrap.style.cssText = WRAP;
+  const pill = document.createElement("span");
+  pill.style.cssText = STYLE + COLORS[color];
+  pill.title = tooltip;
+  pill.textContent = text;
+  wrap.append(pill);
+  return wrap;
 }
 
 function render(card: Element, l: Listing, reply: Reply) {
