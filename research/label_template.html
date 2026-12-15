@@ -84,16 +84,16 @@ function highlight(text) {
 function parseExtras(text) {
   return text.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const m = l.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
-    return m ? { pln: Number(m[1].replace(",", ".")), label: m[2] } : null;
+    return m ? { pln: Math.round(Number(m[1].replace(",", "."))), label: m[2] } : null;
   }).filter(Boolean);
 }
 
 function current() {
   const st = document.querySelector('input[name="st"]:checked')?.value ?? "unknown";
   return {
-    rent: Number($("rent").value) || 0,
+    rent: Math.round(Number($("rent").value) || 0),
     admin_status: st,
-    admin: st === "stated" ? Number($("admin").value) || 0 : 0,
+    admin: st === "stated" ? Math.round(Number($("admin").value) || 0) : 0,
     extras: parseExtras($("extras").value),
     deposit: $("deposit").value.trim() === "" ? null : Number($("deposit").value),
     metered: $("metered").checked,
