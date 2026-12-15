@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>RentReveal</title>
+<style>
+  body { font: 14px system-ui, sans-serif; max-width: 480px; margin: 2em auto; }
+  label { display: block; margin: 1em 0 .25em; font-weight: 600; }
+  input { width: 100%; padding: .4em; box-sizing: border-box; }
+  button { margin-top: 1em; padding: .4em 1em; }
+  #status { margin-left: .75em; color: #2a7; }
+  p { color: #555; }
+</style>
+</head>
+<body>
+<h1>RentReveal</h1>
+<p>Listing text is sent to OpenRouter with your key. Nothing else leaves the browser.</p>
+<label for="key">OpenRouter API key</label>
+<input id="key" type="password" autocomplete="off" placeholder="sk-or-...">
+<label for="model">Model</label>
+<input id="model" type="text">
+<button id="save">Save</button><span id="status"></span>
+<script src="options.js"></script>
+</body>
+</html>
