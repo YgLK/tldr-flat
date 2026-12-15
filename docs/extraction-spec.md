@@ -22,7 +22,7 @@ The badge shows the total with these flags:
 | Badge | Condition |
 |---|---|
 | `3 700 zł` | Admin fee known, no usage-based costs |
-| `3 700 zł ⚡` | `metered` is true: prąd, gaz or woda are paid by usage and are **not** in the 3 700. Tooltip: "⚡ nie wliczono: prąd, gaz, woda wg zużycia" |
+| `3 700 zł ⚡` | `metered` is true: some utilities are paid by usage and are **not** in the 3 700. Which ones varies: a listing may include water in the admin fee and bill only electricity. Tooltip: "⚡ nie wliczono: media płatne wg zużycia". Utilities the listing puts in a fixed fee (admin, zaliczka, ryczałt) are in the total |
 | `3 700 zł +?` | `admin_status` is `unknown`: the admin fee is **not** in the 3 700 |
 | `3 700 zł +? ⚡` | Both |
 

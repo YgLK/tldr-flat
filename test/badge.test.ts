@@ -17,7 +17,7 @@ test("badge shows fixed total, flags unknown admin and metered costs, tooltip qu
     metered: [{ label: "Prąd", estimatePln: null, quote: "prąd wg liczników" }],
   });
   assert.equal(d.text, nb("3 650 zł") + " +? ⚡");
-  assert.match(d.tooltip, /^\+\? czynsz administracyjny nie podany\n⚡ nie wliczono: prąd, gaz, woda wg zużycia\n/);
+  assert.match(d.tooltip, /^\+\? czynsz administracyjny nie podany\n⚡ nie wliczono: media płatne wg zużycia\n/);
   assert.match(d.tooltip, /„ryczałt 250 zł”/);
   assert.match(d.tooltip, /Czynsz administracyjny: nie podano/);
 });

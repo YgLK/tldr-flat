@@ -21,7 +21,7 @@ export function formatPln(n: number): string {
 export function describeCosts(c: Costs): { text: string; tooltip: string } {
   const { fixed, adminUnknown, hasMetered } = monthlyTotal(c);
   const text = formatPln(fixed) + (adminUnknown ? " +?" : "") + (hasMetered ? " ⚡" : "");
-  const flags = [adminUnknown && "+? czynsz administracyjny nie podany", hasMetered && "⚡ nie wliczono: prąd, gaz, woda wg zużycia"].filter(Boolean);
+  const flags = [adminUnknown && "+? czynsz administracyjny nie podany", hasMetered && "⚡ nie wliczono: media płatne wg zużycia"].filter(Boolean);
 
   const src = (q: string) =>
     q === PRICE_QUOTE ? "cena z ogłoszenia" : q === FIELD_QUOTE ? "pole „Czynsz (dodatkowo)”" : `„${q}”`;
