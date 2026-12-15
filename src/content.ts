@@ -1,5 +1,6 @@
 import { describeCosts, describePending, formatPln, isOverBudget, knownTotal, plural } from "./badge.ts";
 import { monthlyTotal } from "./costs.ts";
+import { describeLease, leaseTerms } from "./lease.ts";
 import type { Listing } from "./domain.ts";
 import type { Reply, Request } from "./messages.ts";
 import { parseListings } from "./olx-state.ts";
@@ -157,10 +158,16 @@ function makeBadge(text: string, tooltip: string, color: keyof typeof COLORS): H
   return wrap;
 }
 
+/** Adds rule-based facts (lease length) under the cost breakdown. */
+function withFacts(tooltip: string, l: Listing): string {
+  const lease = describeLease(leaseTerms(`${l.title} ${l.description}`));
+  return lease ? `${tooltip}\n\n${lease}` : tooltip;
+}
+
 function render(card: Element, l: Listing, reply: Reply) {
   if (reply.status === "ok") {
     const d = describeCosts(reply.costs);
-    place(card, makeBadge(d.text, d.tooltip, "ok"), monthlyTotal(reply.costs).fixed);
+    place(card, makeBadge(d.text, withFacts(d.tooltip, l), "ok"), monthlyTotal(reply.costs).fixed);
   } else if (reply.status === "no-key") {
     const el = makeBadge("ustaw klucz", "Ustaw klucz OpenRouter w opcjach RentReveal", "grey");
     const pill = el.firstElementChild as HTMLElement;
@@ -200,7 +207,7 @@ async function tick() {
     const card = findCard(listing);
     if (!card || card.querySelector("[data-rentreveal]")) continue;
     const pending = describePending(listing);
-    place(card, makeBadge(pending.text, pending.tooltip, "grey"), knownTotal(listing));
+    place(card, makeBadge(pending.text, withFacts(pending.tooltip, listing), "grey"), knownTotal(listing));
     chrome.runtime
       .sendMessage({ type: "extract", listing } satisfies Request)
       .then((reply: Reply) => render(card, listing, reply))
