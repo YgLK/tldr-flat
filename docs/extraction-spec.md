@@ -55,6 +55,7 @@ These rules apply to the teacher, to human labels, and to the scorer.
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
 - Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
+- Leave out a cost the text calls extra but gives no amount for ("internet dodatkowo płatny"). Record it in the label note.
 
 ### Usage-based costs
 
