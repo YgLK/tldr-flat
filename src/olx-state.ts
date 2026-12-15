@@ -28,6 +28,15 @@ const num = (x: unknown): number | null => {
 };
 const str = (x: unknown): string | null => (typeof x === "string" ? x : null);
 
+/**
+ * The czynsz field, or null when it cannot be an admin fee. Across 505 listings
+ * the highest real one was 73% of the price; a field at or above the price is a
+ * repeated price (1900 of 1900) or a typo (80000 of 2000).
+ */
+export function usableRentField(field: number | null, price: number): number | null {
+  return field !== null && field >= price ? null : field;
+}
+
 function parseAd(raw: unknown): Listing | null {
   if (!isObj(raw)) return null;
   const id = raw.id == null ? null : String(raw.id);
@@ -48,7 +57,7 @@ function parseAd(raw: unknown): Listing | null {
     url,
     title,
     price,
-    rentField: num(params.get("rent")),
+    rentField: usableRentField(num(params.get("rent")), price),
     areaM2: num(params.get("m")),
     rooms: str(params.get("rooms")),
     geo: { lat, lon, exact: map?.show_detailed === true },

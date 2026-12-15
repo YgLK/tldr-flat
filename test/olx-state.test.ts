@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parseListings } from "../src/olx-state.ts";
+import { parseListings, usableRentField } from "../src/olx-state.ts";
 
 const html = readFileSync(new URL("./fixtures/search.html", import.meta.url), "utf8");
 
@@ -39,4 +39,12 @@ test("description is plain text: tags stripped, entities decoded, whitespace col
 
 test("returns no listings when the page has no state", () => {
   assert.deepEqual(parseListings("<html><script>var a=1</script></html>"), []);
+});
+
+test("drops a czynsz field at or above the price: a repeated price or a typo", () => {
+  assert.equal(usableRentField(80000, 2000), null);
+  assert.equal(usableRentField(1900, 1900), null);
+  assert.equal(usableRentField(1400, 2200), 1400);
+  assert.equal(usableRentField(1, 1600), 1);
+  assert.equal(usableRentField(null, 1600), null);
 });

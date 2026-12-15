@@ -48,7 +48,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Treat a `rentField` of 0 or 1 zł as a placeholder, not as "no fee".
 - For per-person amounts, use the figure for one person. When the text gives the fee only for a larger household ("900 zł dla 2 osób"), use it as given and note it.
 - For a range ("1100–1200 zł"), use the higher figure.
-- Treat an implausible `rentField` (80 000 zł) as missing.
+- Treat a `rentField` equal to or above the price as missing: it is a repeated price (1 900 of 1 900) or a typo (80 000 of 2 000). Code drops it before the model sees the listing (`usableRentField`). In 505 listings the highest real field was 73% of the price.
 - When the rent includes the fees ("2 700 zł z opłatami", "wraz z opłatami administracyjnymi"), put the whole amount in `rent` and mark the admin fee `none`.
 - When the fee differs by season ("550 zł poza sezonem grzewczym, 700 zł w sezonie"), use the higher figure. Record both in the label note. The higher figure never understates the winter cost.
 
