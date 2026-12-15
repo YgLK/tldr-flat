@@ -8,13 +8,14 @@ export function formatPln(n: number): string {
 
 export function describeCosts(c: Costs): { text: string; tooltip: string } {
   const { fixed, adminUnknown, hasMetered } = monthlyTotal(c);
-  const text = formatPln(fixed) + (adminUnknown ? " + czynsz?" : "") + (hasMetered ? " + media" : "");
+  const text = formatPln(fixed) + (adminUnknown ? " +?" : "") + (hasMetered ? " ⚡" : "");
+  const flags = [adminUnknown && "+? czynsz administracyjny nie podany", hasMetered && "⚡ media wg zużycia dodatkowo"].filter(Boolean);
 
   const src = (q: string) =>
     q === PRICE_QUOTE ? "cena z ogłoszenia" : q === FIELD_QUOTE ? "pole „Czynsz (dodatkowo)”" : `„${q}”`;
   const line = (label: string, a: Amount) => `${label}: ${formatPln(a.pln)} (${src(a.quote)})`;
 
-  const lines = [line("Czynsz najmu", c.base)];
+  const lines = [...(flags as string[]), ...(flags.length ? [""] : []), line("Czynsz najmu", c.base)];
   if (c.admin.kind === "stated") lines.push(line("Czynsz administracyjny", c.admin.amount));
   else if (c.admin.kind === "none") lines.push(`Czynsz administracyjny: brak (${src(c.admin.quote)})`);
   else lines.push("Czynsz administracyjny: nie podano");

@@ -2,11 +2,11 @@
 
 Chrome extension (Manifest V3) that shows the real monthly cost of flats on OLX search pages.
 
-OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. RentReveal asks an LLM to extract the itemized costs with verbatim quotes from the listing, drops anything whose quote is not actually in the listing, and sums the rest in code. Each listing card gets a badge such as `3 950 zł + czynsz? + media`:
+OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. RentReveal asks an LLM to extract the itemized costs with verbatim quotes from the listing, drops anything whose quote is not actually in the listing, and sums the rest in code. Each listing card gets a badge such as `3 950 zł +? ⚡`:
 
 - the number is rent + stated admin fee + mandatory fixed extras
-- `+ czynsz?` means the admin fee is not stated anywhere
-- `+ media` means usage-metered costs exist and are not included
+- `+?` means the admin fee is not stated anywhere
+- `⚡` means usage-metered costs exist and are not included
 - hover the badge to see each item with its quote
 
 Evidence that extraction works is in `research/README.md`.
