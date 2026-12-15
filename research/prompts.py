@@ -12,5 +12,6 @@ Rules:
 - If the admin fee differs by season (e.g. 550 zł outside and 700 zł in the heating season), use the HIGHER figure.
 - The structured field "czynsz (dodatkowo)" is often wrong: 0/1 zł usually means a placeholder. Trust the description over the field.
 - fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość) or if it applies only on a condition (second person, pet).
-- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given. Advances (zaliczki) for water, hot water or electricity that are settled by usage or sized by occupants are metered; a heating advance (zaliczka na C.O.) is a fixed extra. Round amounts to whole zł. A utility excluded from a fixed sum ("wszystkie opłaty oprócz prądu/światła") is metered.
+- metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given. Advances (zaliczki) for water, hot water or electricity that are settled by usage or sized by occupants are metered; a heating advance (zaliczka na C.O.) is a fixed extra. A utility excluded from a fixed sum ("wszystkie opłaty oprócz prądu/światła") is metered.
+- Report every amount in whole złoty, rounded to the nearest (447,23 zł -> 447; 132,50 zł -> 133).
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.'''
