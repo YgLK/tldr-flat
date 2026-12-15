@@ -82,7 +82,10 @@ def main() -> None:
             # Drafts written against the spec's settled rules replace the first-round drafts and their flags.
             d = v2[i]
             flags = ([f"Rent {d['rent']} differs from listing price {price}"] if d["rent"] != price else []) \
-                + ([f"Ambiguous? {d['note']}"] if d.get("ambiguous") else [f"Check: {d['note']}"] if d.get("note") else [])
+                + ([f"Ambiguous? {d['note']}"] if d.get("ambiguous")
+                   # The advance rule changed after these drafts: every stated zaliczka is now a fixed extra.
+                   else [f"Advance rule changed, re-check: {d['note']}"] if re.search(r"advance|zaliczk", d.get("note", ""), re.I)
+                   else [f"Check: {d['note']}"] if d.get("note") else [])
             items.append({
                 "id": i, "city": city, "url": a["url"], "title": a["title"], "price": price, "rentField": params.get("rent"),
                 "description": clean(a["description"]),
