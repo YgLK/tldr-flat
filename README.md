@@ -1,0 +1,41 @@
+# RentReveal
+
+Chrome extension (Manifest V3) that shows the real monthly cost of flats on OLX search pages.
+
+OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. RentReveal asks an LLM to extract the itemized costs with verbatim quotes from the listing, drops anything whose quote is not actually in the listing, and sums the rest in code. Each listing card gets a badge such as `3 950 zł + czynsz? + media`:
+
+- the number is rent + stated admin fee + mandatory fixed extras
+- `+ czynsz?` means the admin fee is not stated anywhere
+- `+ media` means usage-metered costs exist and are not included
+- hover the badge to see each item with its quote
+
+Evidence that extraction works is in `research/README.md`.
+
+## Install
+
+```sh
+npm install
+npm run build
+```
+
+Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Then open the extension's options page and enter your OpenRouter API key (model defaults to `anthropic/claude-haiku-5.5`). Visit an OLX flats search page under `https://www.olx.pl/nieruchomosci/mieszkania/`.
+
+Without a key, badges show "set key" and link to the options page.
+
+## Development
+
+```sh
+npm test            # node --test on the pure functions
+npm run typecheck
+```
+
+Source layout: `src/domain.ts` (types), `src/olx-state.ts` (parses the page's inline state), `src/costs.ts` (quote validation and `monthlyTotal`), `src/openrouter.ts` and `src/prompt.ts` (LLM call), `src/cache.ts` (IndexedDB), `src/background.ts`, `src/content.ts`, `src/options.ts`.
+
+## Privacy
+
+The listing's title, price, rent field and description are sent to OpenRouter with your own API key, once per listing (results are cached in the browser's IndexedDB). Nothing else leaves the browser: no analytics, no other servers. The key is stored in `chrome.storage.local` on your machine, unencrypted.
+
+## Limits
+
+- Only the listings present in the page's initial HTML are processed; results loaded later by client-side navigation are not.
+- The quote check proves the quote exists in the listing, not that the model read the amount correctly.
