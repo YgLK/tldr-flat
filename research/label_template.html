@@ -13,6 +13,7 @@
   .facts { display: flex; gap: 18px; margin: 10px 0; font-weight: 600; }
   .desc { white-space: pre-wrap; }
   mark.n { background: #fff3b0; } mark.k { background: #d8f0e2; }
+  mark.u { background: #ffcf9e; outline: 1px solid #e8892b; font-weight: 600; }
   .flags span { display: inline-block; margin: 0 6px 6px 0; padding: 2px 8px; border-radius: 10px; background: #fbe3e1; color: #a11; font-size: 13px; }
   .flags span.check { background: #eef1f2; color: #39494b; }
   form label { display: block; margin-top: 12px; font-weight: 600; font-size: 13px; }
@@ -74,12 +75,15 @@ let i = Math.max(0, ITEMS.findIndex((it) => !labels[it.id]));
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + " zł";
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-const KEYWORDS = /(czynsz\w*|opłat\w*|media|prąd|woda|gaz|ogrzewani\w*|zaliczk\w*|ryczałt\w*|licznik\w*|zużyci\w*|kaucj\w*|prowizj\w*|parking\w*|garaż\w*|postojow\w*|internet\w*|śmieci|w cenie|wliczon\w*|bezczynszow\w*|opcj\w*|dodatkowo\w*|możliwoś\w*)/gi;
+// Usage-based phrases get their own colour: they decide the ⚡ box. Checked before KEYWORDS.
+const USAGE = String.raw`(?:wg|według|zgodnie z|na podstawie)\s+(?:zużyci\w*|licznik\w*|faktur\w*|rachunk\w*|odczyt\w*|rzeczywist\w*)|zużyci\w*|licznik\w*|podlicznik\w*|rozlicza\w*|rozliczan\w*|rzeczywist\w*\s+zużyci\w*|oprócz\s+(?:prądu|światła|mediów|gazu|wody)|poza\s+(?:prądem|światłem)|(?:media|prąd|rachunki)\s+(?:płatne\s+)?dodatkowo|dodatkowo\s+(?:płatne\s+)?(?:media|prąd)|we własnym zakresie|usage|consumption|meter\w*|actual\s+bills|according\s+to\s+(?:bills|meters|consumption)|utility\s+bills|utilities\s+(?:extra|separately|on top|not included)|bills\s+(?:extra|separately|on top)`;
+const KEYWORDS = String.raw`czynsz\w*|opłat\w*|media|prąd|woda|gaz|ogrzewani\w*|zaliczk\w*|ryczałt\w*|kaucj\w*|prowizj\w*|parking\w*|garaż\w*|postojow\w*|internet\w*|śmieci|w cenie|wliczon\w*|bezczynszow\w*|opcj\w*|dodatkowo\w*|możliwoś\w*`;
+const TERMS = new RegExp(`(${USAGE})|(${KEYWORDS})`, "gi");
 
 function highlight(text) {
   return esc(text)
     .replace(/\d[\d\s.,]*\d|\d/g, (m) => `<mark class="n">${m}</mark>`)
-    .replace(KEYWORDS, (m) => `<mark class="k">${m}</mark>`);
+    .replace(TERMS, (m, usage) => `<mark class="${usage ? "u" : "k"}">${m}</mark>`);
 }
 
 function parseExtras(text) {
