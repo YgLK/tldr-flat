@@ -61,7 +61,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 
 - Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking.
 - Count a cost the text lists with an amount and does not mark optional ("miejsce postojowe 200 zł" in the cost list). Note it in the label.
-- Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno.
+- Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno, dostępne ("dwa dostępne miejsca postojowe po 300 zł"), za dodatkową opłatą.
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
 - Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
