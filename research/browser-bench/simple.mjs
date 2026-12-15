@@ -28,6 +28,7 @@ admin = that admin fee in zł, 0 if none or unknown. A fixed "media"/"opłaty" s
 extras = sum of other fixed monthly payments (ryczałt, zaliczka na media, internet, required parking), 0 if none. Not optional costs and not surcharges for a second person or a pet.
 metered = true if some costs are paid by usage (prąd/woda wg zużycia, wg liczników), or a utility is excluded from a fixed sum ("oprócz prądu"). Water/electricity advances settled by usage are metered, not extras; a heating advance (zaliczka na C.O.) is an extra.
 All amounts are whole złoty, rounded to the nearest (447,23 -> 447).
+Count each cost once, even if the listing repeats it.
 Ignore kaucja and prowizja.`;
 
 export const SHOTS = [

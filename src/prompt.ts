@@ -15,6 +15,7 @@ Rules:
 - fixed_extras = other recurring fixed monthly payments: ryczałt, zaliczka na media, fixed heating, internet, required parking. mandatory=false if described as optional (opcjonalnie, możliwość) or if it applies only on a condition (second person, pet).
 - metered = costs paid by usage (prąd/woda wg zużycia, wg liczników), with estimate if given. Advances (zaliczki) for water, hot water or electricity that are settled by usage or sized by occupants are metered; a heating advance (zaliczka na C.O.) is a fixed extra. A utility excluded from a fixed sum ("wszystkie opłaty oprócz prądu/światła") is metered.
 - Report every amount in whole złoty, rounded to the nearest (447,23 zł -> 447; 132,50 zł -> 133).
+- Count each cost once. Listings often repeat the same charge in two places or in a translated section.
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.`;
 
 export function userMessage(l: Listing): string {

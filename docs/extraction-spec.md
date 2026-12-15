@@ -28,7 +28,7 @@ The badge shows the total with these flags:
 
 ## Labeling rules
 
-These rules apply to the teacher, to human labels, and to the scorer. Round every amount to whole złoty (447,23 zł is 447 zł).
+These rules apply to the teacher, to human labels, and to the scorer. Round every amount to whole złoty (447,23 zł is 447 zł). Count each cost once: listings often repeat the same charge ("media ok 700 zł" and later "opłaty ok. 700 zł, w tym administracja, energia"), and translated sections repeat everything.
 
 ### Rent
 
