@@ -1,0 +1,128 @@
+# Extraction spec
+
+This document defines every fact RentReveal shows about a listing, who produces it, and the rules for getting it right. The teacher prompt, the labeling page, the scorer, and the student model all follow it. When a rule changes, change it here first, then in every file listed under [Where each rule lives](#where-each-rule-lives).
+
+## Fields
+
+| Field | Meaning | Produced by | In the monthly total |
+|---|---|---|---|
+| `rent` | Base rent paid to the owner (odstępne, czynsz najmu, cena najmu) | Model | Yes |
+| `admin_status` | `stated`, `none`, or `unknown` | Model | Decides whether `admin` counts |
+| `admin` | Admin fee in zł (czynsz administracyjny, opłaty administracyjne, czynsz do spółdzielni) | Model | Yes, when `admin_status` is `stated` |
+| `extras` | Other fixed, mandatory monthly payments, as `[{label, pln}]` | Model | Yes |
+| `metered` | The listing says some costs are paid by usage | Model | No. Shown as `⚡` |
+| `deposit` | Kaucja in zł, one-time and refundable | Model (planned, see [Status](#status)) | No. Shown in the tooltip |
+| Lease length | Minimum lease in months, or "long-term" | Rule: `src/lease.ts` | No. Shown in the tooltip |
+| `price`, `rentField`, coordinates | OLX's own structured data | OLX page state: `src/olx-state.ts` | `price` is the fallback for `rent` |
+
+The monthly total is `rent + (admin if stated) + sum(extras)`. The code computes it in `monthlyTotal` (`src/costs.ts`). The model never adds numbers.
+
+The badge shows the total with these flags:
+
+| Badge | Condition |
+|---|---|
+| `3 700 zł` | Admin fee known, no usage-based costs |
+| `3 700 zł ⚡` | `metered` is true |
+| `3 700 zł +?` | `admin_status` is `unknown` |
+| `3 700 zł +? ⚡` | Both |
+
+## Labeling rules
+
+These rules apply to the teacher, to human labels, and to the scorer.
+
+### Rent
+
+- Use the base rent the text states. It usually equals the OLX price.
+- Ignore discounts for long stays unless they are the only price given.
+
+### Admin fee
+
+- Mark `stated` when the text gives an amount, including approximate ones ("ok. 650 zł").
+- Mark `stated` when the text gives one fixed combined sum such as "czynsz + media 900 zł".
+- Mark `stated` when `rentField` is above 1 zł and nothing in the text contradicts it.
+- Mark `none` when the text says there is no fee or that it is included: bezczynszowe, w cenie, wliczony, brak czynszu.
+- Mark `unknown` in every other case.
+- Treat a `rentField` of 0 or 1 zł as a placeholder, not as "no fee".
+- For per-person amounts, use the figure for one person.
+
+### Extras
+
+- Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking.
+- Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno.
+- Leave out costs the text says are already in the rent: w cenie, wliczone.
+- Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
+
+### Usage-based costs
+
+- Set `metered` only when the text says some costs depend on usage: wg zużycia, wg liczników, media dodatkowo.
+- Leave it unset when the text says nothing. Do not infer it, even though most tenants pay for electricity.
+
+### Deposit
+
+- Use an explicit amount: "kaucja 3000 zł", "kaucja zwrotna 3200".
+- Convert a relative amount to zł: "dwukrotność czynszu" is 2 × `rent`.
+- Use the base amount and ignore surcharges for pets or foreigners.
+- Leave it empty for a range ("od 2 600 zł"), "do uzgodnienia", or a required deposit with no amount.
+
+### Never in the total
+
+- Kaucja (deposit), prowizja (agency fee), opłata rezerwacyjna (reservation fee), and notary costs are one-time payments.
+
+### Ambiguous listings
+
+- Mark a listing `ambiguous` when a careful reader cannot decide the fixed monthly total. The scorer leaves it out.
+
+## Open decisions
+
+Decide each before the teacher labels the training data, then move it to [Labeling rules](#labeling-rules).
+
+| Case | Example | Suggested rule |
+|---|---|---|
+| Seasonal admin fee | 470 zł in summer, 650 zł in winter | Use the higher figure. It is the safer number for a budget. |
+| Cost listed without "optional" or "mandatory" | "miejsce postojowe 200 zł" in the cost list | Count it, and note it. |
+| Rent in the text differs from the OLX price | Text says 2 500 zł, price field says 2 300 zł | Use the text. |
+| Deposit that depends on lease length | 2 363 zł for 24 months, more for 12 | Use the amount for the longest stated lease. |
+
+## Rule-based facts
+
+Code, not the model, reads these facts, because listings phrase them in a few fixed ways.
+
+| Fact | Rule | Coverage on 579 listings |
+|---|---|---|
+| Minimum lease length | `leaseTerms` in `src/lease.ts`. The shortest stated minimum wins. "Najem długoterminowy" without a number is "long-term". | 142 found (25%) |
+| Najem okazjonalny | Not built. Keywords: "najem okazjonalny", "akt notarialny", "poddanie się egzekucji". | 81 found by keyword (14%) |
+
+## Who produces what
+
+| Step | Who | Output | Sees the test set |
+|---|---|---|---|
+| Extension today | Haiku 5.5 through OpenRouter, with the user's key | Itemized costs with verbatim quotes | No |
+| Test-set drafts | DeepSeek V4.1 Flash | Draft labels on the labeling page | Yes, drafts only |
+| Test-set second opinion | Sonnet 5.5 subagents | Disagreement flags and deposits | Yes, flags only |
+| Test-set labels | A human, on the labeling page | `testset_labels.json`, the answer key | Yes |
+| Training labels | The teacher, chosen by its score on the test set | Labels for about 5 000 listings | No |
+| Student | A fine-tuned 0.35–2B model | The short answer in the browser | No |
+
+Training labels go through a filter before training. The filter drops an answer when a number it reports does not appear in the listing text.
+
+## Where each rule lives
+
+Update all of these when a rule changes:
+
+- `docs/extraction-spec.md`: this document, the source of truth.
+- `src/prompt.ts`: the prompt the extension sends to OpenRouter.
+- `src/costs.ts`: answer parsing, quote checks, and `monthlyTotal`.
+- `research/prompts.py`: the full prompt for evals and drafts.
+- `research/browser-bench/simple.mjs`: the short-answer prompt, examples, and schema.
+- `research/label_template.html`: the hints on the labeling page.
+- `src/lease.ts`: the lease-length rule.
+
+## Status
+
+| Item | State |
+|---|---|
+| `rent`, `admin`, `extras`, `metered` in the extension | Shipped (Haiku through OpenRouter) |
+| `deposit` | On the labeling page. Not yet in the extension prompt, the short-answer schema, or the scorer. |
+| Lease length | Shipped in the tooltip |
+| Najem okazjonalny | Measured, not built |
+| Student model | Not trained |

@@ -11,6 +11,9 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while
 
 Above the results there is a monthly budget field. Flats whose best-known total exceeds it move to the bottom of the list and are greyed out. Before the model answers, the best-known total is the price plus OLX's fee field (placeholders of 0/1 zł ignored); totals only grow, so a flat over the limit never comes back under it. The limit is remembered between pages.
 
+The fields, labeling rules, and who extracts what are defined in [docs/extraction-spec.md](docs/extraction-spec.md).
+
+
 Evidence that extraction works is in `research/README.md`.
 
 ## Install
