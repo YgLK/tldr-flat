@@ -28,7 +28,7 @@ The badge shows the total with these flags:
 
 ## Labeling rules
 
-These rules apply to the teacher, to human labels, and to the scorer.
+These rules apply to the teacher, to human labels, and to the scorer. Round every amount to whole złoty (447,23 zł is 447 zł).
 
 ### Rent
 
@@ -56,6 +56,9 @@ These rules apply to the teacher, to human labels, and to the scorer.
 - Leave out costs the text says are already in the rent: w cenie, wliczone.
 - Leave out surcharges that apply only on a condition: a second person, a pet, a longer or shorter stay.
 - Leave out estimates of usage-based costs ("prąd ok. 300 zł"). They set `metered` instead.
+- Count a heating advance (zaliczka na C.O., zaliczka na ogrzewanie) as an extra.
+- Leave out advances for water, hot water, or electricity when the text says they are settled by usage or sizes them by the number of occupants. They set `metered` instead.
+- Leave out the landlord's own "total monthly cost" estimates. They often include optional items or assume several occupants.
 - Leave out a cost the text calls extra but gives no amount for ("internet dodatkowo płatny"). Record it in the label note.
 
 ### Usage-based costs
