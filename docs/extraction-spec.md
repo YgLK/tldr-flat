@@ -53,6 +53,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
   - If the all-in amount equals price + `rentField` (3 100 = 2 400 + 700), keep the split: `rent` = price, admin fee stated = `rentField`. Same total, and the user also learns the admin fee.
   - Otherwise put the whole amount in `rent` and mark the admin fee `none`.
 - Ignore promotions ("1 miesiąc gratis"). The badge shows the regular monthly cost.
+- When one listing offers several units at different prices ("Lokal 126, 16 m² – 2 900 zł; Lokal 109, 31 m² – 4 000 zł"), label the unit whose price matches PRICE (usually the cheapest, the one in the title). If none matches, use the first unit listed. Costs stated for all units apply to it. The badge shows the regular monthly cost.
 - When the fee differs by season ("550 zł poza sezonem grzewczym, 700 zł w sezonie"), use the higher figure. Record both in the label note. The higher figure never understates the winter cost.
 
 ### Extras
