@@ -77,6 +77,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 
 - Set `metered` only when the text says some costs depend on usage: wg zużycia, wg liczników, media dodatkowo.
 - Set `metered` when the text excludes a utility from a fixed sum: "wszystkie opłaty oprócz prądu" (or "oprócz światła").
+- Set `metered` when a utility is included only up to a cap: "w kwocie czynszu zapłacony prąd do 100 zł poboru (dopłata powyżej tej kwoty)". The cap itself is not an extra.
 - Leave it unset when the text says nothing. Do not infer it, even though most tenants pay for electricity.
 
 ### Deposit
