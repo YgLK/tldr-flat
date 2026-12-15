@@ -69,7 +69,7 @@ const KEY = "rentreveal-testset-labels";
 const labels = JSON.parse(localStorage.getItem(KEY) || "{}");
 let i = Math.max(0, ITEMS.findIndex((it) => !labels[it.id]));
 const $ = (id) => document.getElementById(id);
-const fmt = (n) => Math.round(n).toLocaleString("pl-PL").replace(/\s/g, " ") + " zł";
+const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f") + " zł";
 const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 const KEYWORDS = /(czynsz\w*|opłat\w*|media|prąd|woda|gaz|ogrzewani\w*|zaliczk\w*|ryczałt\w*|licznik\w*|zużyci\w*|kaucj\w*|prowizj\w*|parking\w*|garaż\w*|postojow\w*|internet\w*|śmieci|w cenie|wliczon\w*|bezczynszow\w*)/gi;
 
