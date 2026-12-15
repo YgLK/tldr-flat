@@ -40,6 +40,16 @@ export function describeCosts(c: Costs): { text: string; tooltip: string } {
   return { text, tooltip: lines.join("\n") };
 }
 
+/** What OLX itself states: price plus the fee field, ignoring 0/1 zł placeholders. A lower bound on the real cost. */
+export function knownTotal(l: Listing): number {
+  return l.price + (l.rentField !== null && l.rentField > 1 ? l.rentField : 0);
+}
+
+/** Over budget only when the best-known total already exceeds the limit; totals only grow as more costs are found. */
+export function isOverBudget(total: number, max: number | null): boolean {
+  return max !== null && total > max;
+}
+
 /** Shown before the model answers: what OLX itself says. */
 export function describePending(l: Listing): { text: string; tooltip: string } {
   const rent = l.rentField !== null && l.rentField > 1 ? ` + ${formatPln(l.rentField)}` : "";
