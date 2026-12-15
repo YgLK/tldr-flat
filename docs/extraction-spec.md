@@ -35,13 +35,14 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Use the base rent the text states. It usually equals the OLX price.
 - When the text and the OLX price disagree, use the text. The price field can be stale, and some landlords set it low to appear in cheaper searches.
 - When the text gives two different rents (the Polish part says 3 600, the English part and the price say 3 400), use the one that matches the OLX price. Note both.
+- When the text's own total adds up only with the OLX price, the rent in the text is a typo: use the price. "Czynsz najmu 1699 zł + 390 zł + 110 zł (łącznie wszystkich opłat 2190 zł)" with price 1 690 gives rent 1 690.
 - Ignore discounts for long stays unless they are the only price given.
 
 ### Admin fee
 
 - Mark `stated` when the text gives an amount, including approximate ones ("ok. 650 zł").
 - Mark `stated` when the text gives one fixed combined sum such as "czynsz + media 900 zł".
-- Mark `stated` when a fixed "media" or "opłaty" amount is the only charge besides the rent ("Czynsz: 2250 zł, Media: 700 zł"). The amount goes in `admin`, not in `extras`. When the text also gives a separate admin fee, the media amount is an extra instead.
+- Mark `stated` when a fixed "media" or "opłaty" amount is the only charge besides the rent ("Czynsz: 2250 zł, Media: 700 zł"). This needs a fixed amount: a utility estimate ("Opłaty (prąd, gaz, woda) około 800 zł miesięcznie przy 2 osobach") is not an admin fee, even when the czynsz field repeats it. That gives admin `unknown` and `metered`. The amount goes in `admin`, not in `extras`. When the text also gives a separate admin fee, the media amount is an extra instead.
 - Mark `stated` when `rentField` is above 1 zł and nothing in the text contradicts it.
 - When the text and `rentField` disagree, use the text. A field of 270 zł with "latem 270 zł, zimą 450 zł" in the text gives 450 zł.
 - Mark `none` when the text says there is no fee or that it is included: bezczynszowe, w cenie, wliczony, brak czynszu.
