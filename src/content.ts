@@ -51,12 +51,27 @@ function render(card: Element, l: Listing, reply: Reply) {
   }
 }
 
-function main() {
-  const script = [...document.scripts].find((s) => s.textContent?.includes("__PRERENDERED_STATE__"));
-  if (!script?.textContent) return;
-  for (const listing of parseListings(script.textContent)) {
+const LISTING_PATH = "/nieruchomosci/mieszkania/";
+const startHref = location.href;
+let loaded: { href: string; listings: Promise<Listing[]> } | null = null;
+
+/** The inline state describes the URL the page was loaded at; after client-side navigation, or when OLX did not inline it, fetch the page. */
+async function loadListings(href: string): Promise<Listing[]> {
+  const inline = href === startHref ? [...document.scripts].find((s) => s.textContent?.includes("__PRERENDERED_STATE__")) : undefined;
+  if (inline?.textContent) return parseListings(inline.textContent);
+  const res = await fetch(href, { credentials: "include" });
+  return res.ok ? parseListings(await res.text()) : [];
+}
+
+async function tick() {
+  if (!location.pathname.startsWith(LISTING_PATH)) return;
+  const href = location.href;
+  if (loaded?.href !== href) loaded = { href, listings: loadListings(href).catch(() => []) };
+  const listings = await loaded.listings;
+  if (location.href !== href) return;
+  for (const listing of listings) {
     const card = findCard(listing);
-    if (!card) continue;
+    if (!card || card.querySelector("[data-rentreveal]")) continue;
     const pending = describePending(listing);
     place(card, makeBadge(pending.text, pending.tooltip, "grey"));
     chrome.runtime
@@ -66,4 +81,6 @@ function main() {
   }
 }
 
-main();
+// Content scripts cannot see the page's pushState, and React may re-render cards, so poll.
+void tick();
+setInterval(() => void tick(), 1000);

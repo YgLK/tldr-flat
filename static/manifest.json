@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "RentReveal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shows the real monthly cost of flats on OLX search pages.",
   "permissions": ["storage"],
   "host_permissions": ["https://openrouter.ai/*"],
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
-      "matches": ["https://www.olx.pl/nieruchomosci/mieszkania/*"],
+      "matches": ["https://www.olx.pl/*"],
       "js": ["content.js"],
       "run_at": "document_idle"
     }
