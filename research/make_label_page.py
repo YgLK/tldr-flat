@@ -19,6 +19,40 @@ def clean(d: str) -> str:
     return re.sub(r"\s+", " ", re.sub("<[^>]+>", " ", html.unescape(d or ""))).strip()
 
 
+def total(x: dict) -> float:
+    return (x.get("rent") or 0) + (x.get("admin") or 0 if x.get("admin_status") == "stated" else 0) + sum(e["pln"] for e in x.get("extras", []))
+
+
+def second_opinion_flags(draft: dict, sec: dict | None) -> list[str]:
+    """Flags where an independent second labeler (Sonnet) disagrees with the draft, so the reviewer looks closer."""
+    if not sec:
+        return []
+    flags = []
+    if round(total(draft)) != round(total(sec)) or draft.get("admin_status") != sec.get("admin_status"):
+        parts = [f"rent {sec['rent']}", f"admin {sec['admin_status']}" + (f" {sec['admin']}" if sec["admin_status"] == "stated" else "")]
+        parts += [f"+{e['pln']} {e['label']}" for e in sec.get("extras", [])]
+        flags.append(f"Sonnet disagrees: {round(total(sec))} zł ({', '.join(parts)})")
+    if sec.get("ambiguous"):
+        flags.append("Sonnet: ambiguous" + (f" ({sec['note']})" if sec.get("note") else ""))
+    elif sec.get("note"):
+        flags.append(f"Sonnet note: {sec['note']}")
+    return flags
+
+
+WORDS = {"jedn": 1, "jeden": 1, "jednego": 1, "dw": 2, "dwa": 2, "dwóch": 2, "dwukrotn": 2, "trz": 3, "trzy": 3, "trzech": 3, "trzykrotn": 3}
+
+
+def draft_deposit(desc: str, rent: int) -> int | None:
+    """Best-effort pre-fill for the reviewer: an explicit amount near "kaucja", or N x rent ("dwukrotność czynszu")."""
+    m = re.search(r"kaucj\w*[^.\d]{0,40}?(\d[\d\s.]{1,8})\s*(?:zł|pln|zl)", desc, re.I)
+    if m:
+        return int(re.sub(r"\D", "", m.group(1)))
+    m = re.search(r"kaucj\w*[^.]{0,60}?\b(jedn|jeden|jednego|dw|dwa|dwóch|dwukrotn|trz|trzy|trzech|trzykrotn)\w*\s*(?:miesi|czynsz|krotn|odstęp)", desc, re.I)
+    if m:
+        return WORDS[m.group(1).lower()] * rent
+    return None
+
+
 def main() -> None:
     ids = json.loads((ROOT / "testset_ids.json").read_text())
     drafts = json.loads((DATA / "testset_drafts.json").read_text())
@@ -28,6 +62,9 @@ def main() -> None:
             if line:
                 a = json.loads(line)
                 ads[str(a["id"])] = (p.stem, a)
+    second = {}
+    for f in (DATA / "second_opinion").glob("out_*.json"):
+        second.update(json.loads(f.read_text()))
     items = []
     for i in ids:
         city, a = ads[i]
@@ -40,7 +77,8 @@ def main() -> None:
             "draft": {"rent": d.get("rent"), "admin_status": d.get("admin_status", "unknown"), "admin": d.get("admin", 0),
                       "extras": [{"label": e["label"], "pln": e["pln"]} for e in d.get("extras", [])],
                       "metered": d.get("metered", False)},
-            "flags": d.get("flags", []),
+            "flags": d.get("flags", []) + second_opinion_flags(d, second.get(i)),
+            "draftDeposit": draft_deposit(clean(a["description"]), a["price"]["regularPrice"]["value"]),
         })
     page = (ROOT / "label_template.html").read_text().replace("/*ITEMS*/[]", json.dumps(items, ensure_ascii=False))
     out = DATA / "label.html"

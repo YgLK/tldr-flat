@@ -51,6 +51,8 @@
     <input type="number" id="admin" placeholder="amount if stated">
     <label>Other fixed monthly costs, one per line: <code>200 parking</code></label>
     <textarea id="extras"></textarea>
+    <label>Kaucja / deposit (zł, one-time, not in total; empty if not stated)</label>
+    <input type="number" id="deposit" placeholder="not stated">
     <label><input type="checkbox" id="metered"> usage-based costs on top (prąd/woda wg zużycia)</label>
     <label><input type="checkbox" id="ambiguous"> ambiguous: exclude from scoring</label>
     <label>Note</label>
@@ -93,6 +95,7 @@ function current() {
     admin_status: st,
     admin: st === "stated" ? Number($("admin").value) || 0 : 0,
     extras: parseExtras($("extras").value),
+    deposit: $("deposit").value.trim() === "" ? null : Number($("deposit").value),
     metered: $("metered").checked,
     ambiguous: $("ambiguous").checked,
     note: $("note").value.trim(),
@@ -124,6 +127,7 @@ function show() {
   document.querySelectorAll('input[name="st"]').forEach((r) => (r.checked = r.value === l.admin_status));
   $("admin").value = l.admin_status === "stated" ? l.admin : "";
   $("extras").value = l.extras.map((e) => `${e.pln} ${e.label}`).join("\n");
+  $("deposit").value = (labels[it.id] ? l.deposit : it.draftDeposit) ?? "";
   $("metered").checked = !!l.metered;
   $("ambiguous").checked = !!l.ambiguous;
   $("note").value = l.note ?? "";
