@@ -1,6 +1,18 @@
 import { monthlyTotal } from "./costs.ts";
 import { FIELD_QUOTE, PRICE_QUOTE, type Amount, type Costs, type Listing } from "./domain.ts";
 
+/** 1380 -> "1 380" (narrow no-break space; Intl pl-PL skips grouping for 4 digits). */
+export function formatInt(n: number): string {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+/** Polish noun form for a count: 1 ogłoszenie, 2–4 ogłoszenia, 5+ ogłoszeń (12–14 too). */
+export function plural(n: number, one: string, few: string, many: string): string {
+  if (n === 1) return one;
+  const d = n % 10, dd = n % 100;
+  return d >= 2 && d <= 4 && !(dd >= 12 && dd <= 14) ? few : many;
+}
+
 /** 3950 -> "3 950 zł" (no-break spaces; Intl pl-PL skips grouping for 4 digits). */
 export function formatPln(n: number): string {
   return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} zł`;

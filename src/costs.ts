@@ -44,7 +44,7 @@ function admin(raw: unknown, l: Listing, source: string): Fee {
  * are excluded.
  */
 export function parseCosts(raw: unknown, l: Listing): Costs {
-  if (!isObj(raw)) throw new Error("model output is not a JSON object");
+  if (!isObj(raw)) throw new Error("odpowiedź modelu nie jest obiektem JSON");
   const source = quoteSource(l);
   const list = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 

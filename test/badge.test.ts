@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeCosts, formatPln } from "../src/badge.ts";
+import { describeCosts, formatPln, plural } from "../src/badge.ts";
 
 const nb = (s: string) => s.replace(/ /g, " ");
 
@@ -30,4 +30,10 @@ test("fully known costs show only the total", () => {
     metered: [],
   });
   assert.equal(d.text, nb("2 300 zł"));
+});
+
+test("Polish plural forms for counts", () => {
+  const f = (n: number) => plural(n, "ogłoszenie", "ogłoszenia", "ogłoszeń");
+  assert.deepEqual([1, 2, 4, 5, 12, 14, 22, 25, 52, 112].map(f),
+    ["ogłoszenie", "ogłoszenia", "ogłoszenia", "ogłoszeń", "ogłoszeń", "ogłoszeń", "ogłoszenia", "ogłoszeń", "ogłoszenia", "ogłoszeń"]);
 });

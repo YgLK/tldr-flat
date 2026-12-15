@@ -15,7 +15,7 @@ function findCard(l: Listing): Element | null {
 
 // The wrapper takes a full line inside OLX's wrapping, right-aligned price block, so the pill sits under the price.
 const WRAP = "display:block;width:100%;flex:0 0 100%;text-align:right;margin-top:6px;line-height:0;";
-const STYLE = "display:inline-block;box-sizing:border-box;height:22px;padding:0 8px;border-radius:11px;white-space:nowrap;font-family:inherit;font-weight:600;font-size:12px;line-height:22px;vertical-align:top;";
+const STYLE = "display:inline-block;box-sizing:border-box;height:22px;padding:0 8px;border-radius:11px;white-space:nowrap;font-family:inherit;font-weight:600;font-size:12px;line-height:22px;vertical-align:top;position:relative;z-index:10;cursor:help;";
 const COLORS = { ok: "background:#0a7a3e;color:#fff;", grey: "background:#e4e6e8;color:#666;", error: "background:#fbe3e1;color:#a11;" };
 
 function place(card: Element, badge: HTMLElement) {
@@ -41,9 +41,10 @@ function render(card: Element, l: Listing, reply: Reply) {
     const d = describeCosts(reply.costs);
     place(card, makeBadge(d.text, d.tooltip, "ok"));
   } else if (reply.status === "no-key") {
-    const el = makeBadge("set key", "Ustaw klucz OpenRouter w opcjach RentReveal", "grey");
-    el.style.cursor = "pointer";
-    el.style.textDecoration = "underline";
+    const el = makeBadge("ustaw klucz", "Ustaw klucz OpenRouter w opcjach RentReveal", "grey");
+    const pill = el.firstElementChild as HTMLElement;
+    pill.style.cursor = "pointer";
+    pill.style.textDecoration = "underline";
     el.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();

@@ -35,6 +35,6 @@ export async function extractCosts(
     usage?: { cost?: unknown };
   };
   const content = body.choices?.[0]?.message?.content;
-  if (typeof content !== "string") throw new Error("OpenRouter returned no message content");
+  if (typeof content !== "string") throw new Error("OpenRouter nie zwrócił odpowiedzi");
   return { costs: parseCosts(parseModelJson(content), l), usd: parseUsd(body) };
 }
