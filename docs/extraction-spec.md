@@ -63,6 +63,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 - Treat a bare utility amount ("prąd: 150 zł") as an estimate of usage, so it sets `metered`. It is an extra only when the text calls it a zaliczka, ryczałt, or stała opłata.
 - Count every advance (zaliczka) with a stated monthly amount as an extra, whatever it is for: prąd, media, C.O., ogrzewanie. You pay it every month and settle it later.
 - Treat a fixed monthly fee that bundles estimated bills like an advance ("opłaty eksploatacyjne 670 zł z szacowanymi rachunkami za prąd, wodę"). If it already contains the admin fee the text quotes separately (300 zł), the bundled fee is the admin fee: 670, not 670 + 300.
+- An "ok." does not turn such a bundle into an estimate: "opłaty dodatkowe (czynsz administracyjny + zaliczki na media): ok. 1 000 zł / miesiąc (rozliczane według zużycia)" is admin stated 1 000, and `metered` is set because it is settled by usage. It beats a smaller czynsz field (850). Only a utility guess with no admin or zaliczka in it ("prąd ok. 300 zł") is an estimate.
 - Exception: an advance the text sizes for more than one occupant ("w przypadku zakwaterowania 2 osób") is not your amount. Leave it out and set `metered`.
 - Leave out the landlord's own "total monthly cost" estimates. They often include optional items or assume several occupants.
 - Leave out a cost the text calls extra but gives no amount for ("internet dodatkowo płatny"). Record it in the label note.
