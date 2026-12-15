@@ -14,6 +14,7 @@
   .desc { white-space: pre-wrap; }
   mark.n { background: #fff3b0; } mark.k { background: #d8f0e2; }
   .flags span { display: inline-block; margin: 0 6px 6px 0; padding: 2px 8px; border-radius: 10px; background: #fbe3e1; color: #a11; font-size: 13px; }
+  .flags span.check { background: #eef1f2; color: #39494b; }
   form label { display: block; margin-top: 12px; font-weight: 600; font-size: 13px; }
   form input[type=number], form textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid #c3cbcd; border-radius: 6px; }
   form textarea { height: 60px; }
@@ -121,7 +122,7 @@ function show() {
   $("title").textContent = it.title;
   $("price").textContent = "Price: " + fmt(it.price);
   $("field").textContent = "Czynsz field: " + (it.rentField ?? "—");
-  $("flags").innerHTML = it.flags.map((f) => `<span>${esc(f)}</span>`).join("");
+  $("flags").innerHTML = it.flags.map((f) => `<span${f.startsWith("Check:") ? ' class="check"' : ""}>${esc(f)}</span>`).join("");
   $("desc").innerHTML = highlight(it.description);
   $("rent").value = l.rent ?? it.price;
   document.querySelectorAll('input[name="st"]').forEach((r) => (r.checked = r.value === l.admin_status));

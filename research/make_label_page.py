@@ -70,10 +70,28 @@ def main() -> None:
         second.update(json.loads(f.read_text()))
     for f in (DATA / "second_opinion").glob("deposit_*.json"):
         deposits.update(json.loads(f.read_text()))
+    v2 = {}
+    for f in (DATA / "second_opinion").glob("v2_*.json"):
+        v2.update(json.loads(f.read_text()))
     items = []
     for i in ids:
         city, a = ads[i]
         params = {x["key"]: x["normalizedValue"] for x in a["params"]}
+        price = a["price"]["regularPrice"]["value"]
+        if i in v2:
+            # Drafts written against the spec's settled rules replace the first-round drafts and their flags.
+            d = v2[i]
+            flags = ([f"Rent {d['rent']} differs from listing price {price}"] if d["rent"] != price else []) \
+                + ([f"Ambiguous? {d['note']}"] if d.get("ambiguous") else [f"Check: {d['note']}"] if d.get("note") else [])
+            items.append({
+                "id": i, "city": city, "url": a["url"], "title": a["title"], "price": price, "rentField": params.get("rent"),
+                "description": clean(a["description"]),
+                "draft": {"rent": d["rent"], "admin_status": d["admin_status"], "admin": d["admin"],
+                          "extras": d["extras"], "metered": d["metered"]},
+                "flags": flags,
+                "draftDeposit": d["deposit"],
+            })
+            continue
         d = drafts[i]
         items.append({
             "id": i, "city": city, "url": a["url"], "title": a["title"],
