@@ -27,10 +27,11 @@ try {
       for (const it of input.items) {
         const t = performance.now();
         const r = await engine.chat.completions.create({
-          messages: [{ role: "system", content: input.system }, { role: "user", content: it.user }],
+          messages: [{ role: "system", content: input.system }, ...(input.shots ?? []), { role: "user", content: it.user }],
           temperature: 0,
           max_tokens: 600,
           extra_body: { enable_thinking: false },
+          ...(input.schema ? { response_format: { type: "json_object", schema: JSON.stringify(input.schema) } } : {}),
         });
         run.items.push({
           id: it.id,
