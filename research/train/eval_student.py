@@ -237,7 +237,8 @@ def run_hf_inference(
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     dtype = torch.bfloat16 if (torch.cuda.is_available() and torch.cuda.is_bf16_supported()) else torch.float16
-    tok_src = adapter_path if (adapter_path and (pathlib.Path(adapter_path) / "tokenizer_config.json").exists()) else model_name
+    # An adapter folder copied without tokenizer.json has only part of the tokenizer: use the base model's then.
+    tok_src = adapter_path if (adapter_path and all((pathlib.Path(adapter_path) / f).exists() for f in ("tokenizer_config.json", "tokenizer.json"))) else model_name
     tokenizer = AutoTokenizer.from_pretrained(tok_src)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
