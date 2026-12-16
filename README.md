@@ -16,6 +16,8 @@ Above the results there is a monthly budget field. Flats whose best-known total 
 The fields, labeling rules, and who extracts what are defined in [docs/extraction-spec.md](docs/extraction-spec.md).
 The proof of concept used Claude Haiku through OpenRouter. How the local model that replaced it was made (labeling, teacher choice, LoRA training, accuracy and speed) is in [docs/fine-tuning-results.md](docs/fine-tuning-results.md).
 
+How it evolved, step by step, and why each choice was made: [docs/decisions.md](docs/decisions.md).
+
 Evidence that extraction works is in `research/README.md`.
 
 ## Install

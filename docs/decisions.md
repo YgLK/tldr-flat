@@ -1,0 +1,156 @@
+# Decisions
+
+How TLDR Flat got from an API proof of concept to a fine-tuned model running in the browser, and why each choice was made. Each entry is a short decision record: the situation, the decision, the reason, and what it costs. Accuracy and speed figures come from [fine-tuning-results.md](fine-tuning-results.md); the labeling rules are in [extraction-spec.md](extraction-spec.md).
+
+## Timeline
+
+| Date | Step | Decisions |
+|---|---|---|
+| 2026-12-15 | Proof of concept: badges from Claude Haiku through OpenRouter | [1](#1-read-listings-from-the-pages-own-state), [2](#2-the-model-reads-the-code-adds), [3](#3-every-amount-must-be-in-the-listing), [4](#4-api-model-for-the-proof-of-concept) |
+| 2026-12-15 | Spec and hand-labeled test set | [5](#5-the-spec-is-the-source-of-truth), [6](#6-a-held-out-hand-labeled-test-set) |
+| 2026-12-15 | Small models tried untrained: not good enough | [7](#7-replace-the-api-with-a-small-model-in-the-browser) |
+| 2026-12-15 | Teacher chosen, 5 000 training listings labeled | [8](#8-sonnet-as-the-teacher), [9](#9-filter-training-labels-and-remove-leaks) |
+| 2026-12-16 | LoRA training of two students on Colab | [10](#10-a-compact-answer-from-a-one-sentence-prompt), [11](#11-lora-in-bf16-best-checkpoint), [12](#12-two-students-qwen3-17b-and-lfm25-12b) |
+| 2026-12-16 | Students converted and run in Chrome | [13](#13-own-4-bit-converter-reuse-webllms-compiled-libraries), [14](#14-each-model-gets-exactly-its-training-chat-format) |
+| 2026-12-16 | Renamed RentReveal to TLDR Flat | [15](#15-rename-to-tldr-flat) |
+| 2026-12-16 | Student wired into the extension, OpenRouter removed | [16](#16-weights-ship-inside-the-extension), [17](#17-the-model-runs-in-an-offscreen-document), [18](#18-grounding-guard-in-the-extension) |
+| 2026-12-16 | LFM by default, page kept smooth while the model runs | [19](#19-lfm-as-the-default), [20](#20-keep-the-page-smooth-while-the-model-runs) |
+
+## Extension
+
+### 1. Read listings from the page's own state
+
+- **Context:** a search page shows about 40 listings. Opening each one to read its description would mean 40 extra requests per page.
+- **Decision:** parse `window.__PRERENDERED_STATE__`, which OLX embeds in the search page with every listing's price, czynsz field, coordinates and full description (`src/olx-state.ts`). After client-side navigation (pagination, filters) that state is stale, so the extension fetches the new URL's HTML once and parses it again.
+- **Cost:** depends on an undocumented OLX structure; a redesign would break it.
+
+### 2. The model reads, the code adds
+
+- **Context:** OLX's "Czynsz (dodatkowo)" field is missing or a 0/1 zł placeholder on about a quarter of listings, while the description states the real fees.
+- **Decision:** the model only reports the parts (rent, admin fee and its status, fixed extras, whether utilities are billed by usage, deposit). `monthlyTotal` in `src/costs.ts` adds them. What the listing does not say is shown, not guessed: `+?` for an unknown admin fee, `⚡` for usage-billed utilities that are not in the total.
+- **Why:** small models add badly, and a total the user cannot check is worthless. Flags keep the badge honest.
+- **Also:** the budget bar sorts with CSS `order` instead of moving OLX's React nodes, and a total only ever grows (price + field first, then the model's answer), so a flat over the limit never comes back under it.
+
+### 3. Every amount must be in the listing
+
+- **Context:** a language model can invent a number that looks plausible.
+- **Decision:** the proof of concept required a verbatim quote for each amount and dropped any whose quote was not in the listing. The student has no quotes (see [10](#10-a-compact-answer-from-a-one-sentence-prompt)), so the same idea became a grounding check: the amount's digits must appear in the listing text (`amountInText` in `src/student.ts`).
+- **Cost:** proves the number is in the listing, not that it is the right one.
+
+### 4. API model for the proof of concept
+
+- **Decision:** Claude Haiku through OpenRouter, with the user's own key, one call per listing, answers cached in IndexedDB under a hash of the listing, model and prompt.
+- **Why:** fastest way to find out whether the idea works. On 20 hand-labeled Kraków listings Haiku got 20 of 20 totals right; price + field got 14 (`research/README.md`).
+- **Cost:** needs an API key, costs money per listing, and sends listing text to a third party. Removed in [16](#16-weights-ship-inside-the-extension).
+
+## Data
+
+### 5. The spec is the source of truth
+
+- **Context:** listings are messy: zaliczki, seasonal fees, two rents in one text, multi-unit offers, Polish and English sections that disagree.
+- **Decision:** every edge case met while labeling becomes a written rule in `extraction-spec.md` first, then in the prompts and the labeling page in the same commit. About 30 rules came out of this.
+- **Decision:** a listing that a careful reader could total two ways is marked ambiguous and left out of scoring, instead of being forced into a label. The test set would otherwise measure noise.
+- **Reverted once:** "rent plus an all-in total gives the admin fee as the difference" (b2decdd, reverted in 2474d13): the extension only accepts amounts that appear in the text, and a computed difference does not.
+
+### 6. A held-out, hand-labeled test set
+
+- **Decision:** 148 listings, 37 each from Warszawa, Wrocław, Gdańsk and Poznań, drawn with a fixed seed and labeled by hand before any model was scored on them. 3 are ambiguous, so 145 count.
+- **Why:** the first eval used the same Kraków listings the prompt was written from, which flatters the prompt. Fresh cities fix that.
+- **Check:** a blind Sonnet run that never saw the labels disagreed on 6 listings; 2 of those were labeling errors and were fixed.
+
+## Model
+
+### 7. Replace the API with a small model in the browser
+
+- **Context:** the API needs a key and money, and sends listings out of the browser.
+- **Tried first:** small models untrained, with a short and a long prompt. The best, Qwen3 1.7B with the long prompt, got 35.2% of badges right, worse than nothing but price + field on totals (59.3% vs 64.8%).
+- **Decision:** distill. A large model labels thousands of listings and a small one learns from them with LoRA.
+
+### 8. Sonnet as the teacher
+
+- **Context:** on the 145 test listings Opus, Sonnet and Gemini were within noise of each other (98–99% totals).
+- **Decision:** Claude Sonnet 5.5, run as subagents on the user's own Claude plan, labeled 5 000 listings in batches of 50 from the spec.
+- **Why:** same accuracy as Opus for less usage. Gemini was not used to label training data because the user did not want to risk its terms of use.
+- **Medium effort:** high effort hit the plan's 5-hour usage limit twice. Medium-effort batches had the same label distributions as high-effort ones.
+
+### 9. Filter training labels and remove leaks
+
+- **Decision:** `research/check_train_labels.py` drops any label with an amount that is not in the listing or a quote that is not verbatim (4 dropped; 39 more the teacher marked ambiguous, because the text contradicts itself, and they were dropped).
+- **Decision:** test listings, the earlier Kraków listings and reposted copies of any of them (matched by text hash) are removed from the training pool, so the test set never leaks into training.
+
+### 10. A compact answer from a one-sentence prompt
+
+- **Decision:** the student returns `{"rent","admin_status","admin","extras":[...],"metered","deposit"}` and gets a one-sentence system prompt (`STUDENT_SYSTEM` in `src/student.ts`). It never changes: the rules live in the weights.
+- **Why:** in the browser, reading the prompt is most of the time. The long rules prompt with examples is 1 379 tokens against 540 for the short one, and took 730 ms against 293 ms to first token on the Mac. Quotes would make the answer several times longer to write.
+- **Cost:** no quotes to show, so the tooltip shows a snippet of the listing around each amount instead.
+
+### 11. LoRA in bf16, best checkpoint
+
+- **Decision:** rank 16, alpha 32, all linear layers, 3 epochs, learning rate 2e-4 cosine, effective batch 16, loss on the answer tokens only, keep the checkpoint with the lowest validation loss.
+- **Why not QLoRA:** both models fit in bf16 in the Colab L4's 24 GB, and bf16 avoids the quantization error during training.
+- **No early stopping:** validation loss flattens after epoch 2–2.5 and the third epoch overfits mildly. The best-checkpoint rule keeps that from hurting; early stopping would have saved 15–20% of training time.
+
+### 12. Two students: Qwen3 1.7B and LFM2.5 1.2B
+
+- **Why these two:** both have a prebuilt WebLLM model library (see [13](#13-own-4-bit-converter-reuse-webllms-compiled-libraries)) and are small enough for a browser.
+- **Result:** after LoRA and 4-bit, both get 91.7% of totals right in Chrome. Qwen gets 90.3% of whole badges and LFM 87.6%, a 4-listing gap that is within noise. LFM is 1.7× faster (0.63 s vs 1.07 s per listing) and a third smaller (633 MB vs 939 MB).
+- **Licence:** Qwen3 is Apache 2.0. LFM's licence allows commercial use only below $10M annual revenue, and a fine-tune must keep it.
+
+### 13. Own 4-bit converter, reuse WebLLM's compiled libraries
+
+- **Context:** MLC's `convert_weight` crashed on macOS and in Linux Docker (mismatched nightly packages), the stable release failed on a missing symbol, and it has no LFM2 support.
+- **Decision:** `research/train/mlc_quantize.py` writes the q4f16_1 format itself and copies the tensor layout, config and tokenizer from the prebuilt WebLLM model of the same base. The browser then runs the compiled library (wasm) WebLLM already ships, so nothing has to be compiled.
+- **Proof:** on the untrained bases it reproduces the prebuilt files byte for byte (4 Qwen and 6 LFM shards checked). The two prebuilt files round differently in the last bit, so the script supports both styles.
+
+### 14. Each model gets exactly its training chat format
+
+- **Context:** the browser bench first sent Qwen3's `enable_thinking: false` switch to both models. LFM then saw an empty `<think></think>` block it never met in training, and 12 of 145 answers came out as `key:value` lines instead of JSON.
+- **Decision:** the switch goes only to Qwen (`thinkingSwitch` in `src/student.ts`). Qwen's empty think block in the answer is stripped before parsing, as the evaluation script does.
+
+## Shipping
+
+### 15. Rename to TLDR Flat
+
+- **Why:** shorter and says what it does: the monthly cost of a flat in one line. The repository is `YgLK/tldr-flat`; the main README is in English, with a Polish one beside it.
+- **Cost:** the IndexedDB name changed, so cached answers from before were dropped once.
+
+### 16. Weights ship inside the extension
+
+- **Decision:** the build copies both students and their WebLLM libraries into `dist/models/<id>/resolve/main/` (copy-on-write clones, so no extra disk on APFS). OpenRouter, the API key and the spend tracking are removed.
+- **Why:** nothing leaves the browser and nothing is downloaded; the weights are not published anywhere. WebLLM normally caches downloads with the Cache API, which refuses `chrome-extension://` URLs, and caching files that are already local would only copy them. `src/offscreen.ts` hands WebLLM a cache that reads the bundled files directly.
+- **Cost:** `dist/` is 1.6 GB and the weights are not in git; a build needs `research/data/export/` from the training pipeline. Publishing to the Web Store would need the weights hosted and downloaded instead.
+
+### 17. The model runs in an offscreen document
+
+- **Context:** an MV3 service worker can be stopped after 30 s without events, which would drop a loaded model and force a reload of several seconds.
+- **Decision:** a hidden offscreen page (`offscreen.html`) holds the engine and answers one listing at a time. The service worker checks the cache, creates the page on the first miss and forwards listings to it; while requests are in flight it pings an extension API every 20 s to stay alive.
+- **Also:** the engine is unloaded after 10 idle minutes to free GPU memory.
+
+### 18. Grounding guard in the extension
+
+- **Decision:** before an answer is shown, each amount goes through the grounding check from [3](#3-every-amount-must-be-in-the-listing):
+  - a rent that is not in the listing falls back to the price;
+  - an admin fee that is not falls back to unknown (`+?`);
+  - an extra that is not is left out of the total.
+  
+  Each dropped amount is named in the tooltip and adds `+?` to the badge.
+- **Why:** a wrong total is worse than an incomplete one the badge admits to. On the test set 99.3% (Qwen) and 100% (LFM) of answers pass the check.
+
+### 19. LFM as the default
+
+- **Decision:** LFM2.5 1.2B is the default; Qwen3 1.7B stays selectable on the options page.
+- **Why:** in the user's own Chrome, LFM was clearly faster and made the page lag less. The accuracy gap is within noise (see [12](#12-two-students-qwen3-17b-and-lfm25-12b)).
+- **Cost:** the LFM licence ([12](#12-two-students-qwen3-17b-and-lfm25-12b)) matters if the weights are ever published or used commercially.
+
+### 20. Keep the page smooth while the model runs
+
+- **Context:** the model shares the GPU with Chrome's drawing of every tab. While it reads a prompt, Chrome cannot paint, and the page stutters on scroll.
+- **Decision 1:** the content script reports scrolling and typing; the offscreen page starts no new listing until the user has been still for 0.4 s. With 8 s of scrolling during extraction, the longest frame was 17 ms with the pause and 50 ms without; the run took 7 s longer, because the model waited.
+- **Decision 2:** prompts are read in chunks of 256 tokens instead of the library's compiled 1 024, giving Chrome gaps to draw between them. 12 listings took 8.1 s against 8.0 s, so the cost is not measurable.
+- **Cost:** WebLLM has no option for the chunk size. The extension sets it on WebLLM's internal pipeline after loading, so `@mlc-ai/web-llm` is pinned to 0.2.89. Headless Chrome did not show the stutter at all, so the effect on a normal window is confirmed only by the user's eye.
+
+## Not done (yet)
+
+- **Trim translated sections before the model.** 12% of listings repeat the text in English. Removing it would shorten the prompt; kept for later, only if speed is a problem.
+- **Process visible listings first** and **short breaks between listings**: next levers if the page still stutters.
+- **Measure on a slower machine** than the M4 Pro.

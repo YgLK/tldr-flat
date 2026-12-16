@@ -2,7 +2,7 @@
 
 TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The proof of concept sent each listing to Claude Haiku through OpenRouter; the extension now runs a small fine-tuned model in the browser instead, with no API key and nothing leaving the machine. This document records how that model was made: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
 
-The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number below was measured on the same 145 listings.
+The labeling rules are in [extraction-spec.md](extraction-spec.md); the decisions and their reasons, in order, are in [decisions.md](decisions.md). Every number below was measured on the same 145 listings.
 
 ## Summary
 
@@ -19,7 +19,7 @@ The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number
 - Without training, a small model is worse than adding price + czynsz field. With LoRA on 4 712 teacher-labeled listings, both students reach about 90% and run in the browser in under a second and a half per listing.
 - Both students always return valid JSON. Almost every amount comes from the listing text: 99.3% for Qwen, 100% for LFM.
 
-**Still to decide: which student ships.**
+**LFM2.5 1.2B ships as the default; Qwen3 1.7B stays selectable.** Why, and the other decisions along the way: [decisions.md](decisions.md).
 
 | | Qwen3 1.7B | LFM2.5 1.2B |
 |---|---|---|

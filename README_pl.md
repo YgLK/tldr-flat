@@ -16,6 +16,8 @@ Nad wynikami jest pole z miesięcznym budżetem. Mieszkania, których najlepiej 
 Pola, zasady etykietowania i to, kto co wyciąga, opisuje [docs/extraction-spec.md](docs/extraction-spec.md) (po angielsku).
 Wersja próbna (proof of concept) korzystała z Claude Haiku przez OpenRouter. Jak powstał lokalny model, który go zastąpił (etykietowanie, wybór nauczyciela, trening LoRA, dokładność i szybkość), opisuje [docs/fine-tuning-results.md](docs/fine-tuning-results.md) (po angielsku).
 
+Jak projekt ewoluował krok po kroku i dlaczego podjęto poszczególne decyzje: [docs/decisions.md](docs/decisions.md) (po angielsku).
+
 Dowody, że ekstrakcja działa, są w `research/README.md`.
 
 ## Instalacja
