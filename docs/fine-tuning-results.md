@@ -4,6 +4,30 @@ RentReveal asks a language model to read an OLX listing and return the monthly c
 
 The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number below was measured on the same 145 listings.
 
+## Summary
+
+| | Whole badge right | Total right | Per listing | 40-listing page | Download | Runs |
+|---|---|---|---|---|---|---|
+| No AI (price + czynsz field) | 22.8% | 64.8% | – | – | – | – |
+| Best untrained small model (Qwen3 1.7B, long prompt) | 35.2% | 59.3% | 1.4 s | – | – | Mac (PyTorch) |
+| **Qwen3 1.7B + LoRA, 4-bit** | **90.3%** | **91.7%** | **1.07 s** | **43 s** | **939 MB** | **Chrome (WebGPU)** |
+| **LFM2.5 1.2B + LoRA, 4-bit** | **87.6%** | **91.7%** | **0.63 s** | **25 s** | **633 MB** | **Chrome (WebGPU)** |
+| Claude Sonnet 5.5 (teacher, API) | 98% | 99% | – | – | – | API |
+
+- **Whole badge** is what the card shows: the total, `+?` and `⚡` all right.
+- The browser figures are medians on an M4 Pro, one listing at a time.
+- Without training, a small model is worse than adding price + czynsz field. With LoRA on 4 712 teacher-labeled listings, both students reach about 90% and run in the browser in under a second and a half per listing.
+- Both students always return valid JSON. Almost every amount comes from the listing text: 99.3% for Qwen, 100% for LFM.
+
+**Still to decide: which student ships.**
+
+| | Qwen3 1.7B | LFM2.5 1.2B |
+|---|---|---|
+| Whole badge | 90.3% (+3 points, 4 listings, within noise) | 87.6% |
+| Speed | 1.07 s per listing | **0.63 s** (1.7× faster) |
+| Download | 939 MB | **633 MB** |
+| Licence | **Apache 2.0**, no limits | LFM Open License v1.0: Apache-style, but commercial use only for organisations under $10M annual revenue. A fine-tuned model must keep this licence. |
+
 ## Test set
 
 - 148 listings, 37 each from Warszawa, Wrocław, Gdańsk and Poznań, drawn with a fixed seed (`research/testset_ids.json`).
@@ -157,7 +181,8 @@ The bench first sent Qwen3's `enable_thinking: false` switch to every model. For
 
 1. Pick the student:
    - **LFM2.5 1.2B** if speed and download size matter most;
-   - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence. LFM has Liquid's own licence, which matters for open-sourcing.
+   - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence.
+   - LFM's licence ([LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct/blob/main/LICENSE)) allows use, fine-tuning and redistribution, and commercial use only below $10M annual revenue (§5). A published fine-tune must ship the licence, mark the changed files and keep the notices (§4). The repository could then be "code under MIT, model under the LFM Open License", but not fully open source in the OSI sense. Not legal advice.
 2. Wire the chosen student into the extension, with the grounding check as a guard: an amount not found in the listing becomes `+?`.
 3. Measure on a slower machine than the M4 Pro.
 
