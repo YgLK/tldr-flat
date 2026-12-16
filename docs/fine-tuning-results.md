@@ -1,6 +1,6 @@
 # Fine-tuning a small model to read rental costs
 
-RentReveal asks a language model to read an OLX listing and return the monthly costs. The extension ships with Claude Haiku through OpenRouter, which needs the user's API key. This document records the work to replace it with a small model that runs in the browser: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
+TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The extension ships with Claude Haiku through OpenRouter, which needs the user's API key. This document records the work to replace it with a small model that runs in the browser: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
 
 The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number below was measured on the same 145 listings.
 

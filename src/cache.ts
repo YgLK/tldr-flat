@@ -1,7 +1,7 @@
 import type { Costs, Listing } from "./domain.ts";
 import { SYSTEM_PROMPT } from "./prompt.ts";
 
-const DB = "rent-reveal";
+const DB = "tldr-flat";
 const STORE = "costs";
 
 function open(): Promise<IDBDatabase> {

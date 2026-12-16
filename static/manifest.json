@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "RentReveal",
+  "name": "TLDR Flat",
   "version": "0.1.1",
   "description": "Pokazuje prawdziwy miesięczny koszt mieszkań w wynikach wyszukiwania OLX.",
   "permissions": ["storage"],

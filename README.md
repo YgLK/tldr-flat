@@ -1,8 +1,10 @@
-# RentReveal
+# TLDR Flat
 
-Chrome extension (Manifest V3) that shows the real monthly cost of flats on OLX search pages.
+**The real monthly cost of a flat, in one line.** A Chrome extension (Manifest V3) for flat searches on OLX.
 
-OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. RentReveal asks an LLM to extract the itemized costs with verbatim quotes from the listing, drops anything whose quote is not actually in the listing, and sums the rest in code. Each listing card gets a badge such as `3 950 zł +? ⚡`:
+[Po polsku](README_pl.md)
+
+OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. TLDR Flat asks an LLM to extract the itemized costs with verbatim quotes from the listing, drops anything whose quote is not actually in the listing, and sums the rest in code. Each listing card gets a badge such as `3 950 zł +? ⚡`:
 
 - the number is rent + stated admin fee + mandatory fixed extras
 - `+?` means the admin fee is not stated anywhere
@@ -13,7 +15,6 @@ Above the results there is a monthly budget field. Flats whose best-known total 
 
 The fields, labeling rules, and who extracts what are defined in [docs/extraction-spec.md](docs/extraction-spec.md).
 The work to replace the API model with a small model that runs in the browser (labeling, teacher choice, LoRA training, results) is in [docs/fine-tuning-results.md](docs/fine-tuning-results.md).
-
 
 Evidence that extraction works is in `research/README.md`.
 
@@ -26,7 +27,7 @@ npm run build
 
 Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Then open the extension's options page and enter your OpenRouter API key (model defaults to `anthropic/claude-haiku-5.5`). Visit an OLX flats search page under `https://www.olx.pl/nieruchomosci/mieszkania/`.
 
-Without a key, badges show "set key" and link to the options page.
+Without a key, badges show "ustaw klucz" ("set key") and link to the options page. The extension's interface is in Polish.
 
 ## Development
 
@@ -43,5 +44,5 @@ The listing's title, price, rent field and description are sent to OpenRouter wi
 
 ## Limits
 
-- Only the listings present in the page's initial HTML are processed; results loaded later by client-side navigation are not.
+- Listings come from the state OLX embeds in the page. After client-side navigation (pagination, filters) the extension fetches the new page's HTML to read it again.
 - The quote check proves the quote exists in the listing, not that the model read the amount correctly.

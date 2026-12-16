@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<title>RentReveal test-set labeling</title>
+<title>TLDR Flat test-set labeling</title>
 <style>
   body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1f2328; background: #f6f7f8; }
   header { display: flex; gap: 16px; align-items: center; padding: 10px 20px; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; }
@@ -69,7 +69,7 @@
 </main>
 <script>
 const ITEMS = /*ITEMS*/[];
-const KEY = "rentreveal-testset-labels";
+const KEY = "tldrflat-testset-labels";
 const labels = JSON.parse(localStorage.getItem(KEY) || "{}");
 let i = Math.max(0, ITEMS.findIndex((it) => !labels[it.id]));
 const $ = (id) => document.getElementById(id);

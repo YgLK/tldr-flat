@@ -48,9 +48,9 @@ python3 -I research/train/eval_student.py --baseline
 2. Set **Runtime → Change runtime type → GPU**:
    - **L4 (24 GB)** or **A100** (recommended): runs full **bf16 LoRA** automatically (~25–45 min per model on 5,000 rows).
    - **Free T4 (16 GB)**: auto-switches to **4-bit QLoRA** (`--qlora --batch-size 2 --grad-accum 8`), then reloads the 1.7B base in fp16 to merge cleanly.
-3. Put `train.jsonl`, `val.jsonl`, `test.jsonl` in Google Drive at `MyDrive/rent-reveal/sft/` — or leave it empty and Cell 3 will prompt you to upload `sft.zip`.
+3. Put `train.jsonl`, `val.jsonl`, `test.jsonl` in Google Drive at `MyDrive/tldr-flat/sft/` — or leave it empty and Cell 3 will prompt you to upload `sft.zip`.
 4. (Only needed for gated `speakleash/Bielik-1.5B-v3.0-Instruct`): accept the model licence on Hugging Face and add `HF_TOKEN` in Colab **Secrets** (key icon in the left sidebar).
-5. Run Cells 1–7. Everything persists to `MyDrive/rent-reveal/runs/<model>/`:
+5. Run Cells 1–7. Everything persists to `MyDrive/tldr-flat/runs/<model>/`:
    - `checkpoints/` — auto-resumed via `--resume` if Colab disconnects
    - `adapter/` — LoRA weights + tokenizer
    - `merged/` — merged weights ready for MLC/WebLLM quantization (`q4f16_1`)

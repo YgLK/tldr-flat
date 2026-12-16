@@ -1,4 +1,4 @@
-"""LoRA fine-tuning for RentReveal's small browser student models (TRL + PEFT).
+"""LoRA fine-tuning for TLDR Flat's small browser student models (TRL + PEFT).
 
 Designed to run on a single Google Cloud GPU (L4 24GB, A100, or T4 with --qlora).
 Trains on assistant-only completion loss over research/data/sft/{train,val}.jsonl,

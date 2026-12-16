@@ -1,6 +1,6 @@
 # Extraction spec
 
-This document defines every fact RentReveal shows about a listing, who produces it, and the rules for getting it right. The teacher prompt, the labeling page, the scorer, and the student model all follow it. When a rule changes, change it here first, then in every file listed under [Where each rule lives](#where-each-rule-lives).
+This document defines every fact TLDR Flat shows about a listing, who produces it, and the rules for getting it right. The teacher prompt, the labeling page, the scorer, and the student model all follow it. When a rule changes, change it here first, then in every file listed under [Where each rule lives](#where-each-rule-lives).
 
 ## Fields
 
