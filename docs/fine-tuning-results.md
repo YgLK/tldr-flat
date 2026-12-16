@@ -166,7 +166,7 @@ The same 145 listings on one OLX search page served from a file, through the bui
 | Qwen3 1.7B | 1 085 ms | 1 570 ms | 1 953 ms | 2 558 ms | 2 933 ms | 3.8 s | 168 s | 91.7% | **90.3%** |
 
 - First badge is from opening the page, with the model loaded from the extension's own files in a fresh profile.
-- The times match the bench above within 20 ms at every percentile: the smaller prompt chunks cost nothing. Repeated runs move each figure by a few tens of milliseconds.
+- The times match the bench above within 2% at every percentile (20 ms up to p95, at most 39 ms at p99 and the max): the smaller prompt chunks cost nothing. Repeated runs move each figure by a few tens of milliseconds.
 - p99 is about 2.1× the median for LFM and 2.4× for Qwen. The slow tail is the longest listings, not the model stalling: see [inference-speed.md](inference-speed.md).
 - A real page has about 40 listings: about 26 s with LFM and 45 s with Qwen until the last badge.
 - Accuracy is the bench's: Qwen gives the same answers, and LFM differs on one listing (which it now gets right), a rounding effect of the smaller chunks.

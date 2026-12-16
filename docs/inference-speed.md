@@ -2,7 +2,7 @@
 
 The two students answer the same listings with nearly the same accuracy ([fine-tuning-results.md](fine-tuning-results.md)), but LFM2.5 1.2B takes 0.63 s per listing and Qwen3 1.7B takes 1.07 s. This page explains where the time goes, why it varies from listing to listing, and why LFM is faster. It is the reasoning behind [decision 19](decisions.md#19-lfm-as-the-default).
 
-Data: the browser bench, 145 test listings, one at a time, WebLLM 4-bit (q4f16_1) on WebGPU, M4 Pro. The extension, with its smaller prompt chunks, measured the same percentiles within about 1%. Tables and plot: `research/browser-bench/latency_fit.py`.
+Data: the browser bench, 145 test listings, one at a time, WebLLM 4-bit (q4f16_1) on WebGPU, M4 Pro. The extension, with its smaller prompt chunks, measured the same percentiles within 2% (at most 39 ms). Tables and plot: `research/browser-bench/latency_fit.py`.
 
 ## Where the time goes
 
