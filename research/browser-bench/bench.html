@@ -5,6 +5,8 @@
 <script type="module">
 // Runs a WebLLM model on WebGPU over the listings in input.json and reports timing per listing.
 // input.json: { models: string[], system: string, items: { id: string, user: string }[] }
+// Optional: custom: { model_id, base_id, url }[] adds locally converted models that reuse the compiled
+// library (wasm) of a prebuilt base; items may carry their own system prompt; maxTokens caps the answer.
 import * as webllm from "https://esm.run/@mlc-ai/web-llm";
 
 const log = (s) => (document.getElementById("log").textContent += s + "\n");
@@ -16,20 +18,26 @@ try {
   result.gpu = adapter ? (adapter.info?.description || adapter.info?.vendor || "webgpu") : null;
   result.available = webllm.prebuiltAppConfig.model_list.map((m) => m.model_id).filter((id) => /qwen3|lfm|gemma|smol/i.test(id));
   if (!adapter) throw new Error("no WebGPU adapter");
+  const appConfig = { ...webllm.prebuiltAppConfig, model_list: [...webllm.prebuiltAppConfig.model_list] };
+  for (const c of input.custom ?? []) {
+    const base = appConfig.model_list.find((m) => m.model_id === c.base_id);
+    if (!base) throw new Error(`no prebuilt base ${c.base_id}`);
+    appConfig.model_list.push({ ...base, model: new URL(c.url, location.href).href, model_id: c.model_id });
+  }
 
   for (const model of input.models) {
     const run = { model, loadSec: null, items: [], error: null };
     result.runs.push(run);
     try {
       const t0 = performance.now();
-      const engine = await webllm.CreateMLCEngine(model, { initProgressCallback: (p) => log(`${model}: ${p.text}`) });
+      const engine = await webllm.CreateMLCEngine(model, { appConfig, initProgressCallback: (p) => log(`${model}: ${p.text}`) });
       run.loadSec = (performance.now() - t0) / 1000;
       for (const it of input.items) {
         const t = performance.now();
         const r = await engine.chat.completions.create({
-          messages: [{ role: "system", content: input.system }, ...(input.shots ?? []), { role: "user", content: it.user }],
+          messages: [{ role: "system", content: it.system ?? input.system }, ...(input.shots ?? []), { role: "user", content: it.user }],
           temperature: 0,
-          max_tokens: 600,
+          max_tokens: input.maxTokens ?? 600,
           extra_body: { enable_thinking: false },
           ...(input.schema ? { response_format: { type: "json_object", schema: JSON.stringify(input.schema) } } : {}),
         });

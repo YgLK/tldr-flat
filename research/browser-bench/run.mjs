@@ -1,14 +1,12 @@
 // Measures how fast small models run in Chrome on WebGPU (WebLLM) with the extension's real prompt.
 // Usage: node research/browser-bench/run.mjs [model,model]   (needs research/data/page.html and Playwright's Chromium)
 // The model download (~0.5–1.5 GB) is cached in research/data/bench-profile between runs.
-import { chromium } from "playwright-core";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { writeFileSync } from "node:fs";
+import { runInBrowser } from "./launch.mjs";
 import { SYSTEM_PROMPT, userMessage } from "../../src/prompt.ts";
 import { parseCosts, parseModelJson, monthlyTotal } from "../../src/costs.ts";
 import { SCHEMA, SHOTS, SIMPLE_LABELS, SIMPLE_SYSTEM, pickListings, scoreSimple } from "./simple.mjs";
 
-const here = new URL(".", import.meta.url).pathname;
 const data = new URL("../data/", import.meta.url).pathname;
 const models = (process.argv[2] ?? "Qwen3-0.6B-q4f16_1-MLC,Qwen3-1.7B-q4f16_1-MLC").split(",");
 
@@ -27,25 +25,7 @@ const input = {
   items: picked.map((p) => ({ id: p.listing.id, user: userMessage(p.listing) })),
 };
 
-const pwDir = homedir() + "/Library/Caches/ms-playwright/";
-const chromiumDir = readdirSync(pwDir).filter((d) => d.startsWith("chromium-")).sort().pop();
-const exe = `${pwDir}${chromiumDir}/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing`;
-const ctx = await chromium.launchPersistentContext(data + "bench-profile", {
-  executablePath: exe,
-  headless: false,
-  args: ["--headless=new", "--enable-unsafe-webgpu", "--enable-gpu"],
-});
-await ctx.route("https://bench.local/**", (r) => {
-  const path = new URL(r.request().url()).pathname;
-  if (path === "/input.json") return r.fulfill({ json: input });
-  return r.fulfill({ contentType: "text/html", body: readFileSync(here + "bench.html", "utf8") });
-});
-const page = await ctx.newPage();
-page.on("console", (m) => m.type() === "error" && console.error("[page]", m.text()));
-await page.goto("https://bench.local/bench.html");
-await page.waitForFunction(() => window.__benchResult, null, { timeout: 30 * 60 * 1000, polling: 2000 });
-const res = await page.evaluate(() => window.__benchResult);
-await ctx.close();
+const res = await runInBrowser(input);
 writeFileSync(data + "bench-last.json", JSON.stringify(res, null, 1));
 
 console.log("GPU:", res.gpu, res.error ? "ERROR " + res.error : "");

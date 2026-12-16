@@ -61,3 +61,26 @@ Cell 7 prints a side-by-side comparison table across the naive baseline and all 
 ## 3. Compile the winner for WebLLM (later)
 
 Once one candidate clearly wins on `test_report.json`, download its `merged/` folder from Google Drive, quantize with `mlc_llm` (`q4f16_1`), and benchmark it in `research/browser-bench/run.mjs`.
+
+## Run a student in the browser (WebLLM)
+
+1. Put the adapter from Colab in `research/data/runs/<run>/adapter/`.
+2. Merge it and quantize to q4f16_1 in WebLLM's layout (no MLC install needed; torch, transformers, peft,
+   safetensors and huggingface_hub are):
+
+   ```sh
+   uv run --python 3.12 --with torch --with transformers --with peft --with safetensors --with huggingface_hub \
+     python research/train/export_webllm.py qwen3-1.7b        # or lfm2.5-1.2b
+   ```
+
+   `mlc_quantize.py` writes the weights itself, laid out like the prebuilt WebLLM model of the same base, so the
+   browser uses the model library WebLLM already ships. `--check N` compares N prebuilt shards byte for byte
+   (run it on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux
+   nightlies crash compiling the quantize kernel, and it has no LFM2 support.
+3. Run it in Chrome on WebGPU over the 145 test listings, then score the answers:
+
+   ```sh
+   node research/browser-bench/student.mjs qwen3-1.7b-q4f16_1-MLC          # LIMIT=3 for a quick check
+   python3 -I research/train/eval_student.py \
+     --from-predictions research/data/runs/qwen3-1.7b-q4f16_1-MLC-webllm/test_preds.jsonl
+   ```
