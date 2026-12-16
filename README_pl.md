@@ -1,6 +1,10 @@
 # TLDR Flat
 
-**Prawdziwy miesięczny koszt mieszkania w jednej linijce.** Rozszerzenie Chrome (Manifest V3) do wyszukiwania mieszkań na OLX.
+**OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje `3 050 zł`.**
+
+Mały model AI działa w Twojej przeglądarce, czyta każde mieszkanie na stronie wyników OLX i wpisuje na jego kartę prawdziwy miesięczny koszt. Bez klucza API i bez serwera: nic nie opuszcza Twojego komputera.
+
+Rozszerzenie Chrome (Manifest V3) do wyszukiwania mieszkań na OLX.
 
 [English](README.md)
 
@@ -27,7 +31,7 @@ npm install
 npm run build
 ```
 
-Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
+Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-deepseek-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
 
 Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`. Na stronie opcji wybierasz model: LFM2.5 1.2B (domyślny, ok. 0,6 s na ogłoszenie, mniej obciąża przeglądarkę) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s). Wymaga Chrome 124 lub nowszego z WebGPU.
 
