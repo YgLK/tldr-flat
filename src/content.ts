@@ -188,9 +188,23 @@ function makeBadge(text: string, lines: TipLine[], color: keyof typeof COLORS): 
   pill.setAttribute("aria-label", `${text}. ${tipText(lines)}`);
   pill.addEventListener("mouseenter", (e) => showTip(pill, lines, e.altKey));
   pill.addEventListener("mouseleave", hideTip);
-  pill.textContent = text;
+  // The ⚡ emoji is yellow and vanishes on the yellow "od" pill; draw it in the pill's own text colour instead.
+  const metered = text.endsWith(" ⚡");
+  pill.textContent = metered ? text.slice(0, -2) : text;
+  if (metered) pill.append(boltIcon());
   wrap.append(pill);
   return wrap;
+}
+
+function boltIcon(): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.style.cssText = "width:12px;height:12px;margin-left:4px;vertical-align:-1px;fill:currentColor;";
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", "M13.5 1.5 3.5 14H11l-1.5 8.5L20.5 10H13z");
+  svg.append(path);
+  return svg;
 }
 
 /** Adds rule-based facts (lease length) under the cost breakdown. */
