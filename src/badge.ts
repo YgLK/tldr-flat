@@ -18,27 +18,42 @@ export function formatPln(n: number): string {
   return `${Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")} zł`;
 }
 
-export function describeCosts(c: Costs): { text: string; tooltip: string } {
+/** One line of the tooltip. A `total` row gets a rule above it; `warn` marks what is missing or not counted. */
+export type TipLine =
+  | { kind: "heading"; text: string }
+  | { kind: "row"; label: string; value: string; warn?: boolean; total?: boolean; source?: string }
+  | { kind: "note"; text: string; warn?: boolean };
+
+/** `partial`: something is left out, so the total is a lower bound and the badge says "od". */
+export type Tone = "ok" | "partial";
+
+/** The tooltip as plain text, for the badge's aria-label. */
+export function tipText(lines: TipLine[]): string {
+  return lines
+    .map((l) => (l.kind === "row" ? `${l.label}: ${l.value}` : l.text))
+    .join("\n");
+}
+
+export function describeCosts(c: Costs): { text: string; tone: Tone; tip: TipLine[] } {
   const { fixed, adminUnknown, hasMetered, hasUnverified } = monthlyTotal(c);
-  const text = formatPln(fixed) + (adminUnknown || hasUnverified ? " +?" : "") + (hasMetered ? " ⚡" : "");
-  const flags = [
-    adminUnknown && "+? czynsz administracyjny nie podany",
-    hasUnverified && `+? pominięto kwoty, których nie ma w ogłoszeniu: ${c.unverified.map(formatPln).join(", ")}`,
-    hasMetered && "⚡ nie wliczono: media płatne wg zużycia",
-  ].filter((f): f is string => typeof f === "string");
+  const partial = adminUnknown || hasUnverified;
+  const text = (partial ? "od " : "") + formatPln(fixed) + (hasMetered ? " ⚡" : "");
 
-  const src = (q: string) =>
-    q === PRICE_QUOTE ? " (cena z ogłoszenia)" : q === FIELD_QUOTE ? " (pole „Czynsz (dodatkowo)”)" : q ? ` („${q}”)` : "";
-  const line = (label: string, a: Amount) => `${label}: ${formatPln(a.pln)}${src(a.quote)}`;
+  const source = (q: string) =>
+    q === PRICE_QUOTE ? "cena z ogłoszenia" : q === FIELD_QUOTE ? "pole „Czynsz (dodatkowo)”" : q ? `„${q}”` : undefined;
+  const row = (label: string, a: Amount): TipLine => ({ kind: "row", label, value: formatPln(a.pln), source: source(a.quote) });
 
-  const lines = [...flags, ...(flags.length ? [""] : []), line("Czynsz najmu", c.base)];
-  if (c.admin.kind === "stated") lines.push(line("Czynsz administracyjny", c.admin.amount));
-  else if (c.admin.kind === "none") lines.push("Czynsz administracyjny: brak lub wliczony");
-  else lines.push("Czynsz administracyjny: nie podano");
-  for (const e of c.fixedExtras) lines.push(line("Stała opłata", e));
-  lines.push(`Razem stałe: ${formatPln(fixed)}`);
-  if (c.deposit) lines.push("", line("Kaucja (jednorazowo)", c.deposit));
-  return { text, tooltip: lines.join("\n") };
+  const tip: TipLine[] = [{ kind: "heading", text: "Co miesiąc" }, row("Najem", c.base)];
+  if (c.admin.kind === "stated") tip.push(row("Czynsz admin.", c.admin.amount));
+  else if (c.admin.kind === "none") tip.push({ kind: "row", label: "Czynsz admin.", value: "brak lub wliczony" });
+  else tip.push({ kind: "row", label: "Czynsz admin.", value: "nie podano", warn: true });
+  for (const e of c.fixedExtras) tip.push(row("Stała opłata", e));
+  tip.push({ kind: "row", label: partial ? "Co najmniej" : "Razem", value: formatPln(fixed), total: true });
+  if (hasUnverified)
+    tip.push({ kind: "note", text: `Pominięto ${c.unverified.map(formatPln).join(", ")} (brak w ogłoszeniu)`, warn: true });
+  if (hasMetered) tip.push({ kind: "note", text: "⚡ + media wg zużycia", warn: true });
+  if (c.deposit) tip.push({ kind: "heading", text: "Jednorazowo" }, row("Kaucja", c.deposit));
+  return { text, tone: partial ? "partial" : "ok", tip };
 }
 
 /** What OLX itself states: price plus the fee field, ignoring 0/1 zł placeholders. A lower bound on the real cost. */
@@ -52,7 +67,7 @@ export function isOverBudget(total: number, max: number | null): boolean {
 }
 
 /** Shown before the model answers: what OLX itself says. */
-export function describePending(l: Listing): { text: string; tooltip: string } {
+export function describePending(l: Listing): { text: string; tip: TipLine[] } {
   const rent = l.rentField !== null && l.rentField > 1 ? ` + ${formatPln(l.rentField)}` : "";
-  return { text: `${formatPln(l.price)}${rent} …`, tooltip: "Liczenie kosztów…" };
+  return { text: `${formatPln(l.price)}${rent} …`, tip: [{ kind: "note", text: "Liczenie kosztów…" }] };
 }

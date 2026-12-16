@@ -17,17 +17,17 @@ This document defines every fact TLDR Flat shows about a listing, who produces i
 
 The monthly total is `rent + (admin if stated) + sum(extras)`. The code computes it in `monthlyTotal` (`src/costs.ts`). The model never adds numbers.
 
-Every amount the model returns must appear in the listing (`amountInText` in `src/student.ts`, the same check as the "grounded" score). One that does not is left out of the total and shown as `+?`; a rent that is not in the text falls back to the price.
+Every amount the model returns must appear in the listing (`amountInText` in `src/student.ts`, the same check as the "grounded" score). One that does not is left out of the total and the badge shows the total as a lower bound (`od …`); a rent that is not in the text falls back to the price.
 
 The badge shows the total with these flags:
 
 | Badge | Condition |
 |---|---|
 | `3 700 zł` | Admin fee known, no usage-based costs |
-| `3 700 zł ⚡` | `metered` is true: some utilities are paid by usage and are **not** in the 3 700. Which ones varies: a listing may include water in the admin fee and bill only electricity. Tooltip: "⚡ nie wliczono: media płatne wg zużycia". Utilities the listing puts in a fixed fee (admin, zaliczka, ryczałt) are in the total |
-| `3 700 zł +?` | `admin_status` is `unknown`: the admin fee is **not** in the 3 700 |
-| `3 700 zł +?` | The model gave an amount the listing does not contain; it is **not** in the 3 700 and the tooltip names it |
-| `3 700 zł +? ⚡` | Both |
+| `3 700 zł ⚡` | `metered` is true: some utilities are paid by usage and are **not** in the 3 700. Which ones varies: a listing may include water in the admin fee and bill only electricity. Tooltip: "⚡ + media wg zużycia". Utilities the listing puts in a fixed fee (admin, zaliczka, ryczałt) are in the total |
+| `od 3 700 zł` (amber) | `admin_status` is `unknown`: the admin fee is **not** in the 3 700. Tooltip total reads "Co najmniej" |
+| `od 3 700 zł` (amber) | The model gave an amount the listing does not contain; it is **not** in the 3 700 and the tooltip names it |
+| `od 3 700 zł ⚡` (amber) | A lower bound and usage-billed utilities |
 
 ## Labeling rules
 

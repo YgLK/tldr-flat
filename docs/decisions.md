@@ -149,6 +149,12 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Decision 2:** prompts are read in chunks of 256 tokens instead of the library's compiled 1 024, giving Chrome gaps to draw between them. 12 listings took 8.1 s against 8.0 s, so the cost is not measurable.
 - **Cost:** WebLLM has no option for the chunk size. The extension sets it on WebLLM's internal pipeline after loading, so `@mlc-ai/web-llm` is pinned to 0.2.89. Headless Chrome did not show the stutter at all, so the effect on a normal window is confirmed only by the user's eye.
 
+### 21. "od" instead of "+?", and a tooltip laid out like a bill
+
+- **Context:** `+?` did not say which way the uncertainty went, and the tooltip was one block of text: warnings first, then each amount followed by a long quote from the listing.
+- **Decision:** when the total leaves something out (admin fee unknown, or an amount dropped by the grounding check in [18](#18-grounding-guard-in-the-extension)), the badge reads `od 2 850 zł` on an amber pill instead of green, and the tooltip total reads "Co najmniej". The tooltip has sections (co miesiąc, jednorazowo, umowa), amounts aligned right, the total under a rule, and what is not counted in yellow under the total. Quotes are hidden; holding Alt while hovering shows them.
+- **Why:** "od" is how Polish prices already say "at least", and the budget filter already treats the total as a lower bound. The colour lets a user see incomplete totals while scrolling. `⚡` stays separate: almost every listing has usage-billed utilities, so folding it into "od" would put "od" on nearly every badge.
+
 ## Not done (yet)
 
 - **Trim translated sections before the model.** 12% of listings repeat the text in English. Removing it would shorten the prompt; kept for later, only if speed is a problem.

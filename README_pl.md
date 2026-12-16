@@ -4,12 +4,12 @@
 
 [English](README.md)
 
-Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat uruchamia w przeglądarce (WebGPU) mały, dotrenowany model językowy, który czyta każde ogłoszenie i podaje najem, czynsz administracyjny, inne stałe opłaty, informację, czy media są płatne wg zużycia, oraz kaucję. Kod odrzuca każdą kwotę, której w ogłoszeniu nie ma, a resztę sumuje. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł +? ⚡`:
+Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat uruchamia w przeglądarce (WebGPU) mały, dotrenowany model językowy, który czyta każde ogłoszenie i podaje najem, czynsz administracyjny, inne stałe opłaty, informację, czy media są płatne wg zużycia, oraz kaucję. Kod odrzuca każdą kwotę, której w ogłoszeniu nie ma, a resztę sumuje. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł ⚡`:
 
 - kwota to najem + podany czynsz administracyjny + obowiązkowe stałe dopłaty
-- `+?` oznacza, że czynszu administracyjnego nigdzie nie podano
+- `od 3 950 zł` na żółtym znaczku oznacza, że to dolna granica: czynszu administracyjnego nigdzie nie podano albo model podał kwotę, której w ogłoszeniu nie ma, i została pominięta
 - `⚡` oznacza, że część mediów jest płatna osobno według zużycia i nie wchodzi w sumę (które to media, zależy od ogłoszenia)
-- po najechaniu na znaczek widać każdą pozycję z fragmentem ogłoszenia, z którego pochodzi, a także kaucję i długość najmu
+- po najechaniu na znaczek widać każdą pozycję, sumę, to, czego nie wliczono, kaucję i długość najmu; z wciśniętym Alt widać też fragment ogłoszenia, z którego pochodzi każda kwota. Przykłady wszystkich przypadków: [docs/badge.md](docs/badge.md) (po angielsku)
 
 Nad wynikami jest pole z miesięcznym budżetem. Mieszkania, których najlepiej znana suma go przekracza, spadają na koniec listy i są wyszarzone. Zanim model odpowie, najlepiej znana suma to cena plus pole czynszu z OLX (0 i 1 zł są pomijane); sumy mogą tylko rosnąć, więc mieszkanie ponad limitem nigdy pod niego nie wraca. Limit jest zapamiętywany między stronami.
 

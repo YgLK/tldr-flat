@@ -14,7 +14,7 @@ The labeling rules are in [extraction-spec.md](extraction-spec.md); the decision
 | **LFM2.5 1.2B + LoRA, 4-bit** | **87.6%** | **91.7%** | **0.63 s** | **25 s** | **633 MB** | **Chrome (WebGPU)** |
 | Claude Sonnet 5.5 (teacher, API) | 98% | 99% | – | – | – | API |
 
-- **Whole badge** is what the card shows: the total, `+?` and `⚡` all right.
+- **Whole badge** is what the card shows: the total, whether it is a lower bound (`od`, formerly `+?`) and `⚡` all right.
 - The browser figures are medians on an M4 Pro, one listing at a time.
 - Without training, a small model is worse than adding price + czynsz field. With LoRA on 4 712 teacher-labeled listings, both students reach about 90% and run in the browser in under a second and a half per listing.
 - Both students always return valid JSON. Almost every amount comes from the listing text: 99.3% for Qwen, 100% for LFM.
@@ -39,7 +39,7 @@ The labeling rules are in [extraction-spec.md](extraction-spec.md); the decision
 ## Metrics
 
 - **Total**: the fixed monthly total (rent + admin fee if stated + extras) matches the label exactly.
-- **Whole badge**: what the card shows is right: the total, the `+?` (admin fee status) and the `⚡`. This is the main metric.
+- **Whole badge**: what the card shows is right: the total, the `od` lower-bound marker (admin fee status; formerly `+?`) and the `⚡`. This is the main metric.
 - **Valid JSON**: the answer parses and has the right shape.
 - **Grounded**: every amount in the answer appears in the listing text, or equals the price or the czynsz field.
 
@@ -133,7 +133,7 @@ Per field after LoRA:
   - a missed second extra.
 - 9 badge errors are shared by both students: the hard cases.
 
-The extension can catch an ungrounded amount without a model: an amount that does not appear in the listing is shown as `+?`.
+The extension can catch an ungrounded amount without a model: an amount that does not appear in the listing is left out and the badge shows the total as a lower bound (`od …`, formerly `+?`).
 
 ### Caveats
 
@@ -145,16 +145,31 @@ The extension can catch an ungrounded amount without a model: an amount that doe
 
 Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in Chrome on WebGPU (M4 Pro), on the same 145 listings and with the same one-sentence prompt. This is the setup the extension would ship.
 
-| Student (LoRA, 4-bit) | Total | Whole badge | Valid JSON | Grounded | Per listing (median / p90) | Prompt reading | Writing | Download |
+| Student (LoRA, 4-bit) | Total | Whole badge | Valid JSON | Grounded | Per listing (median / p95 / p99) | Prompt reading | Writing | Download |
 |---|---|---|---|---|---|---|---|---|
-| Qwen3 1.7B | 91.7% | **90.3%** | 100% | 99.3% | 1 067 / 1 586 ms | 1 296 tok/s | 65 tok/s | 939 MB |
-| LFM2.5 1.2B | 91.7% | 87.6% | 100% | **100%** | **631 / 853 ms** | 2 081 tok/s | 108 tok/s | **633 MB** |
+| Qwen3 1.7B | 91.7% | **90.3%** | 100% | 99.3% | 1 067 / 1 957 / 2 597 ms | 1 296 tok/s | 65 tok/s | 939 MB |
+| LFM2.5 1.2B | 91.7% | 87.6% | 100% | **100%** | **631 / 1 024 / 1 299 ms** | 2 081 tok/s | 108 tok/s | **633 MB** |
 
 - **4 bits cost almost nothing:**
   - Qwen keeps its 90.3% whole badge, and its total drops from 95.2% to 91.7%.
   - LFM matches its bf16 result exactly (87.6% on the Mac, 88.3% on Colab).
 - **LFM is 1.7× faster and 1/3 smaller.** A page of 40 listings takes about 25 s with LFM and 43 s with Qwen, one listing at a time.
 - **The accuracy gap is 4 listings of 145**, within the test's uncertainty. The speed gap is not.
+
+### In the extension
+
+The same 145 listings on one OLX search page served from a file, through the built extension as it ships: offscreen page, 256-token prompt chunks, grounding guard (see [decisions.md](decisions.md)). The background sends every listing at once and the model answers one at a time, so the gap between two answers is one listing's inference time.
+
+| Student | p50 | p90 | p95 | p99 | Max | First badge | All 145 | Total | Whole badge |
+|---|---|---|---|---|---|---|---|---|---|
+| **LFM2.5 1.2B** | **625 ms** | **835 ms** | **1 020 ms** | **1 277 ms** | **1 329 ms** | **2.5 s** | **95 s** | 91.7% | 88.3% |
+| Qwen3 1.7B | 1 075 ms | 1 563 ms | 1 940 ms | 2 556 ms | 2 907 ms | 3.7 s | 167 s | 91.7% | 88.3% |
+
+- First badge is from opening the page, with the model loaded from the extension's own files in a fresh profile.
+- The times match the bench above within a few milliseconds: the smaller prompt chunks cost nothing.
+- The slowest listings are the longest ones. LFM's p99 is about 2× its median, Qwen's about 2.4×.
+- A real page has about 40 listings: about 26 s with LFM and 45 s with Qwen until the last badge.
+- Qwen's whole badge drops from 90.3% to 88.3% here. The guard turns 3 of its answers whose amounts are not in the listing into `+?`, which does not match the label.
 
 ### Converting without MLC
 

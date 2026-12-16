@@ -4,12 +4,12 @@
 
 [Po polsku](README_pl.md)
 
-OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. TLDR Flat runs a small fine-tuned language model in your browser (WebGPU) that reads each listing and returns the rent, admin fee, other fixed payments, whether utilities are billed by usage, and the deposit. Code drops any amount that is not actually in the listing and sums the rest. Each listing card gets a badge such as `3 950 zł +? ⚡`:
+OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. TLDR Flat runs a small fine-tuned language model in your browser (WebGPU) that reads each listing and returns the rent, admin fee, other fixed payments, whether utilities are billed by usage, and the deposit. Code drops any amount that is not actually in the listing and sums the rest. Each listing card gets a badge such as `3 950 zł ⚡`:
 
 - the number is rent + stated admin fee + mandatory fixed extras
-- `+?` means the admin fee is not stated anywhere
+- `od 3 950 zł` on an amber badge means the total is a lower bound: the admin fee is not stated anywhere, or the model gave an amount the listing does not contain and it was left out
 - `⚡` means some utilities are billed by usage on top and are not in the total (which ones depends on the listing)
-- hover the badge to see each item with the piece of the listing it came from, plus the deposit and lease length
+- hover the badge to see each item, the total, what is not counted, the deposit and the lease length; hold Alt while hovering to also see the piece of the listing each amount came from. Examples of every state: [docs/badge.md](docs/badge.md)
 
 Above the results there is a monthly budget field. Flats whose best-known total exceeds it move to the bottom of the list and are greyed out. Before the model answers, the best-known total is the price plus OLX's fee field (placeholders of 0/1 zł ignored); totals only grow, so a flat over the limit never comes back under it. The limit is remembered between pages.
 

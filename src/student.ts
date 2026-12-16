@@ -86,7 +86,7 @@ const int = (x: unknown): number | null => (typeof x === "number" && Number.isFi
 /**
  * Boundary: turns the student's JSON (untrusted) into Costs. An amount the listing does not
  * contain is left out of the total and listed in `unverified`; a rent that is not in the text
- * falls back to the price, an admin fee that is not falls back to unknown (+?).
+ * falls back to the price, an admin fee that is not falls back to unknown (the badge says "od").
  */
 export function parseStudent(raw: unknown, l: Listing): Costs {
   if (!isObj(raw)) throw new Error("odpowiedź modelu nie jest obiektem JSON");

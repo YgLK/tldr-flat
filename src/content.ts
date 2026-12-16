@@ -1,4 +1,4 @@
-import { describeCosts, describePending, formatPln, isOverBudget, knownTotal, plural } from "./badge.ts";
+import { describeCosts, describePending, formatPln, isOverBudget, knownTotal, plural, tipText, type TipLine } from "./badge.ts";
 import { monthlyTotal } from "./costs.ts";
 import { describeLease, leaseTerms } from "./lease.ts";
 import type { Listing } from "./domain.ts";
@@ -18,7 +18,12 @@ function findCard(l: Listing): Element | null {
 // The wrapper takes a full line inside OLX's wrapping, right-aligned price block, so the pill sits under the price.
 const WRAP = "display:block;width:100%;flex:0 0 100%;text-align:right;margin-top:6px;line-height:0;";
 const STYLE = "display:inline-block;box-sizing:border-box;height:22px;padding:0 8px;border-radius:11px;white-space:nowrap;font-family:inherit;font-weight:600;font-size:12px;line-height:22px;vertical-align:top;position:relative;z-index:10;cursor:help;";
-const COLORS = { ok: "background:#0a7a3e;color:#fff;", grey: "background:#e4e6e8;color:#666;", error: "background:#fbe3e1;color:#a11;" };
+const COLORS = {
+  ok: "background:#0a7a3e;color:#fff;",
+  partial: "background:#fff4d6;color:#7a4d00;box-shadow:inset 0 0 0 1px #e3b341;",
+  grey: "background:#e4e6e8;color:#666;",
+  error: "background:#fbe3e1;color:#a11;",
+};
 
 /** Puts the badge under the price and records the card's best-known monthly total for the budget filter. */
 function place(card: Element, badge: HTMLElement, total: number) {
@@ -32,13 +37,30 @@ function place(card: Element, badge: HTMLElement, total: number) {
 // Budget filter. The results list is a CSS grid, so `order` sends cards to the bottom without moving React's nodes.
 const MAX_KEY = "maxTotal";
 let maxTotal: number | null = null;
-const BUDGET_CSS = `
+const PAGE_CSS = `
 [data-rr-over]{order:1;opacity:.4;filter:grayscale(1);transition:opacity .15s}
 [data-rr-over]:hover{opacity:.85}
 #tldrflat-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:8px;background:#fff;font:14px system-ui,sans-serif;color:#002f34}
 #tldrflat-bar input{width:110px;padding:6px 8px;border:1px solid #c3cbcd;border-radius:6px;font:inherit}
 #tldrflat-bar button{padding:6px 10px;border:1px solid #c3cbcd;border-radius:6px;background:#fff;font:inherit;cursor:pointer}
-#tldrflat-bar .rr-note{color:#607d80}`;
+#tldrflat-bar .rr-note{color:#607d80}
+#tldrflat-tip{position:fixed;z-index:2147483647;width:max-content;min-width:240px;max-width:340px;padding:10px 12px;border-radius:8px;background:#1f2328;color:#fff;font:13px/1.45 system-ui,sans-serif;text-align:left;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;display:none}
+#tldrflat-tip .h{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#9198a1;margin:8px 0 2px}
+#tldrflat-tip .h:first-child{margin-top:0}
+#tldrflat-tip .r{display:flex;justify-content:space-between;gap:16px}
+#tldrflat-tip .r>:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+#tldrflat-tip .t{font-weight:700;border-top:1px solid #3d444d;margin-top:6px;padding-top:6px}
+#tldrflat-tip .w{color:#e3b341}
+#tldrflat-tip .n.w{font-size:11.5px}
+#tldrflat-tip .s{font-size:11.5px;font-style:italic;color:#9198a1;margin-bottom:4px}`;
+
+function ensureStyle() {
+  if (document.getElementById("tldrflat-style")) return;
+  const style = document.createElement("style");
+  style.id = "tldrflat-style";
+  style.textContent = PAGE_CSS;
+  document.head.append(style);
+}
 
 function applyBudget() {
   let over = 0;
@@ -62,12 +84,7 @@ function ensureBar() {
   if (document.getElementById("tldrflat-bar")) return;
   const grid = document.querySelector('[data-testid="listing-grid"]');
   if (!grid) return;
-  if (!document.getElementById("tldrflat-style")) {
-    const style = document.createElement("style");
-    style.id = "tldrflat-style";
-    style.textContent = BUDGET_CSS;
-    document.head.append(style);
-  }
+  ensureStyle();
   const bar = document.createElement("div");
   bar.id = "tldrflat-bar";
   const label = document.createElement("label");
@@ -121,17 +138,35 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 // One shared tooltip, shown instantly; the native `title` tooltip waits ~1s and can't be sped up.
-const TIP = "position:fixed;z-index:2147483647;max-width:420px;padding:8px 10px;border-radius:8px;background:#1f2328;color:#fff;font:13px/1.45 system-ui,sans-serif;white-space:pre-line;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none;display:none;";
 let tip: HTMLElement | null = null;
 
-function showTip(anchor: HTMLElement, text: string) {
+function el(tag: "div" | "span", cls: string, text: string): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = cls;
+  e.textContent = text;
+  return e;
+}
+
+/** Holding Alt while hovering also shows where each amount came from in the listing. */
+function tipNodes(lines: TipLine[], withSources: boolean): HTMLElement[] {
+  return lines.flatMap((l) => {
+    if (l.kind === "heading") return [el("div", "h", l.text)];
+    if (l.kind === "note") return [el("div", l.warn ? "n w" : "n", l.text)];
+    const r = el("div", l.total ? "r t" : "r", "");
+    r.append(el("span", "", l.label), el("span", l.warn ? "w" : "", l.value));
+    return withSources && l.source ? [r, el("div", "s", l.source)] : [r];
+  });
+}
+
+function showTip(anchor: HTMLElement, lines: TipLine[], withSources: boolean) {
+  ensureStyle();
   if (!tip) {
     tip = document.createElement("div");
-    tip.style.cssText = TIP;
+    tip.id = "tldrflat-tip";
     document.body.append(tip);
     addEventListener("scroll", hideTip, { passive: true, capture: true });
   }
-  tip.textContent = text;
+  tip.replaceChildren(...tipNodes(lines, withSources));
   tip.style.display = "block";
   const a = anchor.getBoundingClientRect();
   const t = tip.getBoundingClientRect();
@@ -144,14 +179,14 @@ function hideTip() {
   if (tip) tip.style.display = "none";
 }
 
-function makeBadge(text: string, tooltip: string, color: keyof typeof COLORS): HTMLElement {
+function makeBadge(text: string, lines: TipLine[], color: keyof typeof COLORS): HTMLElement {
   const wrap = document.createElement("span");
   wrap.dataset.tldrflat = "";
   wrap.style.cssText = WRAP;
   const pill = document.createElement("span");
   pill.style.cssText = STYLE + COLORS[color];
-  pill.setAttribute("aria-label", `${text}. ${tooltip}`);
-  pill.addEventListener("mouseenter", () => showTip(pill, tooltip));
+  pill.setAttribute("aria-label", `${text}. ${tipText(lines)}`);
+  pill.addEventListener("mouseenter", (e) => showTip(pill, lines, e.altKey));
   pill.addEventListener("mouseleave", hideTip);
   pill.textContent = text;
   wrap.append(pill);
@@ -159,17 +194,17 @@ function makeBadge(text: string, tooltip: string, color: keyof typeof COLORS): H
 }
 
 /** Adds rule-based facts (lease length) under the cost breakdown. */
-function withFacts(tooltip: string, l: Listing): string {
+function withFacts(lines: TipLine[], l: Listing): TipLine[] {
   const lease = describeLease(leaseTerms(`${l.title} ${l.description}`));
-  return lease ? `${tooltip}\n\n${lease}` : tooltip;
+  return lease ? [...lines, { kind: "heading", text: "Umowa" }, { kind: "note", text: lease }] : lines;
 }
 
 function render(card: Element, l: Listing, reply: Reply) {
   if (reply.status === "ok") {
     const d = describeCosts(reply.costs);
-    place(card, makeBadge(d.text, withFacts(d.tooltip, l), "ok"), monthlyTotal(reply.costs).fixed);
+    place(card, makeBadge(d.text, withFacts(d.tip, l), d.tone), monthlyTotal(reply.costs).fixed);
   } else {
-    place(card, makeBadge(`${formatPln(l.price)} ?`, `Błąd: ${reply.message}`, "error"), knownTotal(l));
+    place(card, makeBadge(`${formatPln(l.price)} ?`, [{ kind: "note", text: `Błąd: ${reply.message}` }], "error"), knownTotal(l));
   }
 }
 
@@ -196,7 +231,7 @@ async function tick() {
     const card = findCard(listing);
     if (!card || card.querySelector("[data-tldrflat]")) continue;
     const pending = describePending(listing);
-    place(card, makeBadge(pending.text, withFacts(pending.tooltip, listing), "grey"), knownTotal(listing));
+    place(card, makeBadge(pending.text, withFacts(pending.tip, listing), "grey"), knownTotal(listing));
     chrome.runtime
       .sendMessage({ type: "extract", listing } satisfies Request)
       .then((reply: Reply) => render(card, listing, reply))

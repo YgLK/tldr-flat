@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeCosts, formatPln, isOverBudget, knownTotal, plural } from "../src/badge.ts";
+import { describeCosts, formatPln, isOverBudget, knownTotal, plural, tipText } from "../src/badge.ts";
 
 const nb = (s: string) => s.replace(/ /g, " ");
 
@@ -9,7 +9,7 @@ test("formats złoty with grouped thousands", () => {
   assert.equal(formatPln(480), nb("480 zł"));
 });
 
-test("badge shows fixed total, flags unknown admin and metered costs, tooltip quotes the source", () => {
+test("unknown admin makes the total a lower bound: \"od\", amber, \"Co najmniej\" and the reason in the tooltip", () => {
   const d = describeCosts({
     base: { pln: 3400, quote: "PRICE" },
     admin: { kind: "unknown" },
@@ -18,14 +18,21 @@ test("badge shows fixed total, flags unknown admin and metered costs, tooltip qu
     deposit: { pln: 6800, quote: "kaucja 6800 zł" },
     unverified: [],
   });
-  assert.equal(d.text, nb("3 650 zł") + " +? ⚡");
-  assert.match(d.tooltip, /^\+\? czynsz administracyjny nie podany\n⚡ nie wliczono: media płatne wg zużycia\n/);
-  assert.match(d.tooltip, /„ryczałt 250 zł”/);
-  assert.match(d.tooltip, /Czynsz administracyjny: nie podano/);
-  assert.match(d.tooltip, /Kaucja \(jednorazowo\): 6\s800\szł \(„kaucja 6800 zł”\)$/);
+  assert.equal(d.text, "od " + nb("3 650 zł") + " ⚡");
+  assert.equal(d.tone, "partial");
+  assert.deepEqual(d.tip, [
+    { kind: "heading", text: "Co miesiąc" },
+    { kind: "row", label: "Najem", value: nb("3 400 zł"), source: "cena z ogłoszenia" },
+    { kind: "row", label: "Czynsz admin.", value: "nie podano", warn: true },
+    { kind: "row", label: "Stała opłata", value: nb("250 zł"), source: "„ryczałt 250 zł”" },
+    { kind: "row", label: "Co najmniej", value: nb("3 650 zł"), total: true },
+    { kind: "note", text: "⚡ + media wg zużycia", warn: true },
+    { kind: "heading", text: "Jednorazowo" },
+    { kind: "row", label: "Kaucja", value: nb("6 800 zł"), source: "„kaucja 6800 zł”" },
+  ]);
 });
 
-test("amounts not found in the listing add +? and are named in the tooltip", () => {
+test("amounts not found in the listing make the total a lower bound and are named in the tooltip", () => {
   const d = describeCosts({
     base: { pln: 2000, quote: "PRICE" },
     admin: { kind: "stated", amount: { pln: 500, quote: "" } },
@@ -34,12 +41,12 @@ test("amounts not found in the listing add +? and are named in the tooltip", () 
     deposit: null,
     unverified: [150],
   });
-  assert.equal(d.text, nb("2 500 zł") + " +?");
-  assert.match(d.tooltip, /^\+\? pominięto kwoty, których nie ma w ogłoszeniu: 150\szł\n/);
-  assert.match(d.tooltip, /Czynsz administracyjny: 500\szł\n/);
+  assert.equal(d.text, "od " + nb("2 500 zł"));
+  assert.equal(d.tone, "partial");
+  assert.match(tipText(d.tip), /^Co miesiąc\nNajem: 2\s000\szł\nCzynsz admin.: 500\szł\nCo najmniej: 2\s500\szł\nPominięto 150\szł \(brak w ogłoszeniu\)$/);
 });
 
-test("fully known costs show only the total", () => {
+test("fully known costs show only the total, in green, as \"Razem\"", () => {
   const d = describeCosts({
     base: { pln: 2300, quote: "PRICE" },
     admin: { kind: "none" },
@@ -49,6 +56,8 @@ test("fully known costs show only the total", () => {
     unverified: [],
   });
   assert.equal(d.text, nb("2 300 zł"));
+  assert.equal(d.tone, "ok");
+  assert.equal(tipText(d.tip), `Co miesiąc\nNajem: ${nb("2 300 zł")}\nCzynsz admin.: brak lub wliczony\nRazem: ${nb("2 300 zł")}`);
 });
 
 test("Polish plural forms for counts", () => {
