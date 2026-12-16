@@ -68,7 +68,7 @@ By listing length (medians):
 | 1 300 and over | 10–11 | 2 031 tok/s | 98 tok/s | 1 139 ms | 1 123 tok/s | 46 tok/s | 2 211 ms |
 | Change, short to long | | −3% | −12% | | −17% | −37% | |
 
-LFM keeps its speed on long listings; Qwen loses 17% of its reading speed and 37% of its writing speed. The gap between the models therefore widens on exactly the listings that set the tail.
+From short to long listings, LFM loses 3% of its reading speed and 12% of its writing speed; Qwen loses 17% and 37%. The gap between the models therefore widens on exactly the listings that set the tail.
 
 ## Why LFM is faster
 

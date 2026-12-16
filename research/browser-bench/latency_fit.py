@@ -74,9 +74,9 @@ def main() -> None:
     plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
                          "axes.edgecolor": GRID, "axes.spines.top": False, "axes.spines.right": False})
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.4), dpi=160)
-    panels = [("T", "Time per listing (ms)", "Time grows with the listing's length"),
-              ("pre", "Prompt reading (tokens/s)", "Reading speed: LFM flat, Qwen drops"),
-              ("dec", "Answer writing (tokens/s)", "Writing speed: Qwen slows on long listings")]
+    panels = [("T", "Time per listing (ms)", "Time per listing"),
+              ("pre", "Prompt reading (tokens/s)", "Prompt reading speed"),
+              ("dec", "Answer writing (tokens/s)", "Answer writing speed")]
     xs = np.linspace(200, 2200, 50)
     for ax, (key, ylabel, title) in zip(axes, panels):
         for run, name, color in MODELS:
