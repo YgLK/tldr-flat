@@ -66,7 +66,7 @@ Cell 7 prints a side-by-side comparison table across the naive baseline and all 
 
    ```sh
    uv run --python 3.12 --with torch --with transformers --with peft --with safetensors --with huggingface_hub \
-     python research/train/export_webllm.py qwen3-1.7b        # or lfm2.5-1.2b
+     python research/train/export_webllm.py qwen3-1.7b-deepseek   # any run folder; base read from run_config.json
    ```
 
    `mlc_quantize.py` writes the weights itself, laid out like the prebuilt WebLLM model of the same base, so the

@@ -11,14 +11,14 @@ export const MODELS = {
     base: "LFM2.5-1.2B-Instruct-q4f16_1-MLC",
     // LFM has no thinking switch; sending Qwen's breaks its answers.
     thinkingSwitch: false,
-    revision: "lora-1",
+    revision: "lora-2-deepseek",
   },
   "qwen3-1.7b": {
     label: "Qwen3 1.7B: odrobinę dokładniejszy, ok. 1 s na ogłoszenie, 939 MB",
     base: "Qwen3-1.7B-q4f16_1-MLC",
     // Trained with the chat template's empty <think></think> block (enable_thinking=False).
     thinkingSwitch: true,
-    revision: "lora-1",
+    revision: "lora-2-deepseek",
   },
 } as const;
 

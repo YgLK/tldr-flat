@@ -15,6 +15,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 | 2026-12-16 | Renamed RentReveal to TLDR Flat | [15](#15-rename-to-tldr-flat) |
 | 2026-12-16 | Student wired into the extension, OpenRouter removed | [16](#16-weights-ship-inside-the-extension), [17](#17-the-model-runs-in-an-offscreen-document), [18](#18-grounding-guard-in-the-extension) |
 | 2026-12-16 | LFM by default, page kept smooth while the model runs | [19](#19-lfm-as-the-default), [20](#20-keep-the-page-smooth-while-the-model-runs) |
+| 2026-12-16 | Training labels redone by DeepSeek; both students retrained and shipped | [22](#22-deepseek-relabels-the-training-set) |
 
 ## Extension
 
@@ -72,6 +73,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Decision:** Claude Sonnet 5.5, run as subagents on the user's own Claude plan, labeled 5 000 listings in batches of 50 from the spec.
 - **Why:** same accuracy as Opus for less usage. Gemini was not used to label training data because the user did not want to risk its terms of use.
 - **Medium effort:** high effort hit the plan's 5-hour usage limit twice. Medium-effort batches had the same label distributions as high-effort ones.
+- **Replaced by [22](#22-deepseek-relabels-the-training-set):** Anthropic's terms forbid training models on Claude's output, so the Sonnet-trained weights never ship.
 
 ### 9. Filter training labels and remove leaks
 
@@ -155,6 +157,14 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Context:** `+?` did not say which way the uncertainty went, and the tooltip was one block of text: warnings first, then each amount followed by a long quote from the listing.
 - **Decision:** when the total leaves something out (admin fee unknown, or an amount dropped by the grounding check in [18](#18-grounding-guard-in-the-extension)), the badge reads `od 2 850 zł` on an amber pill instead of green, and the tooltip total reads "Co najmniej". The tooltip has sections (co miesiąc, jednorazowo, umowa), amounts aligned right, the total under a rule, and what is not counted in yellow under the total. Quotes are hidden; holding Alt while hovering shows them.
 - **Why:** "od" is how Polish prices already say "at least", and the budget filter already treats the total as a lower bound. The colour lets a user see incomplete totals while scrolling. `⚡` stays separate: almost every listing has usage-billed utilities, so folding it into "od" would put "od" on nearly every badge.
+
+### 22. DeepSeek relabels the training set
+
+- **Context:** Anthropic's Usage Policy prohibits using Claude's output to train an AI model without permission ("model distillation"), and the Consumer Terms forbid using the service to train models at all. The students learned from Sonnet's labels, so their weights could not ship or be published. Gemini's API terms only forbid competing models, but the user had already ruled out its terms in [8](#8-sonnet-as-the-teacher).
+- **Decision:** relabel the same 5 000 listings with DeepSeek V4.1 Flash (MIT licence) through OpenRouter, routed to third-party hosts only, and retrain both students with unchanged settings. The extension ships these weights under the cache revision `lora-2-deepseek`.
+- **Why DeepSeek:** among the permissively licensed models on OpenRouter it was tried first, and with the whole spec as its prompt it scored 98.6% totals and 96.6% whole badges on the test set (Sonnet: 99% and 98%). That met the bar, so the other candidates were not run. Labeling cost $1.55.
+- **Result:** the retrained students are within 2 listings of the Sonnet-trained ones at every stage (bf16, 4-bit bench, extension) and get mostly the same listings wrong. Details: [fine-tuning-results.md](fine-tuning-results.md#retraining-on-deepseeks-labels).
+- **Cost:** 24 labels failed the checks against 4 for Sonnet, and the two teachers agree on 95.4% of training badges. The Sonnet-trained runs stay in `research/data/` for comparison only.
 
 ## Not done (yet)
 

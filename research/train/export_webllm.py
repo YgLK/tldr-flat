@@ -2,7 +2,7 @@
 the prebuilt WebLLM model of the same base (mlc_quantize.py).
 
 Usage (needs torch, transformers, peft, safetensors, huggingface_hub; no MLC install):
-  python research/train/export_webllm.py qwen3-1.7b
+  python research/train/export_webllm.py qwen3-1.7b-deepseek
 -> research/data/export/<run>-q4f16_1-MLC/  (params shards + tensor-cache.json + mlc-chat-config.json + tokenizer)
 
 The prebuilt model supplies the tensor layout, mlc-chat-config.json and the tokenizer, so the chat template and the
@@ -20,7 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 RUNS = ROOT / "data" / "runs"
 EXPORT = ROOT / "data" / "export"
 
-# run name -> (Hugging Face base model, prebuilt WebLLM repo with the same base)
+# preset (run_config.json) -> (Hugging Face base model, prebuilt WebLLM repo with the same base)
 STUDENTS = {
     "qwen3-1.7b": ("Qwen/Qwen3-1.7B", "mlc-ai/Qwen3-1.7B-q4f16_1-MLC"),
     "lfm2.5-1.2b": ("LiquidAI/LFM2.5-1.2B-Instruct", "mlc-ai/LFM2.5-1.2B-Instruct-q4f16_1-MLC"),
@@ -43,8 +43,12 @@ def merge(run: str, base_id: str, out: pathlib.Path) -> None:
 
 
 def main() -> None:
+    import json
+
     run = sys.argv[1]
-    base_id, prebuilt = STUDENTS[run]
+    config = RUNS / run / "run_config.json"
+    preset = json.loads(config.read_text())["preset"] if config.exists() else run
+    base_id, prebuilt = STUDENTS[preset]
     merged = EXPORT / f"{run}-merged"
     merge(run, base_id, merged)
     sys.argv = [sys.argv[0], str(merged), prebuilt, str(EXPORT / f"{run}-q4f16_1-MLC")]
