@@ -19,6 +19,8 @@ const input = {
   models: [run],
   custom: [{ model_id: run, base_id: base, url: `models/${run}/` }],
   maxTokens: 128,
+  // Qwen3 was trained with its chat template's empty <think></think> block (enable_thinking=False); LFM has no such switch.
+  thinkingSwitch: run.startsWith("qwen3"),
   // The same messages the student was trained and evaluated on: its one-sentence prompt and the listing.
   items: rows.map((r) => ({ id: r.id, system: r.messages[0].content, user: r.messages[1].content })),
 };

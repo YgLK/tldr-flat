@@ -117,11 +117,49 @@ The extension can catch an ungrounded amount without a model: an amount that doe
 - The latency was measured with PyTorch on the Mac. It is good for comparing variants with each other, but it is not what users see. On the Mac, LFM runs a slow reference version of its convolution layers (`causal_conv1d`), so its numbers understate it. In an earlier WebLLM benchmark, LFM2.5 1.2B read prompts about 1.8× faster than Qwen3 1.7B.
 - The Mac computes in fp16 and the L4 in bf16. Qwen's local result matches Colab exactly; LFM's differs by one listing (87.6% vs 88.3% in Colab).
 
+## In the browser
+
+Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in Chrome on WebGPU (M4 Pro), on the same 145 listings and with the same one-sentence prompt. This is the setup the extension would ship.
+
+| Student (LoRA, 4-bit) | Total | Whole badge | Valid JSON | Grounded | Per listing (median / p90) | Prompt reading | Writing | Download |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3 1.7B | 91.7% | **90.3%** | 100% | 99.3% | 1 067 / 1 586 ms | 1 296 tok/s | 65 tok/s | 939 MB |
+| LFM2.5 1.2B | 91.7% | 87.6% | 100% | **100%** | **631 / 853 ms** | 2 081 tok/s | 108 tok/s | **633 MB** |
+
+- **4 bits cost almost nothing:**
+  - Qwen keeps its 90.3% whole badge, and its total drops from 95.2% to 91.7%.
+  - LFM matches its bf16 result exactly (87.6% on the Mac, 88.3% on Colab).
+- **LFM is 1.7× faster and 1/3 smaller.** A page of 40 listings takes about 25 s with LFM and 43 s with Qwen, one listing at a time.
+- **The accuracy gap is 4 listings of 145**, within the test's uncertainty. The speed gap is not.
+
+### Converting without MLC
+
+The released `mlc_llm convert_weight` was not usable here:
+- its macOS and Linux nightlies crash while compiling the quantize kernel (mismatched package versions);
+- the stable release fails on a missing symbol;
+- it has no LFM2 support.
+
+`research/train/mlc_quantize.py` writes q4f16_1 itself:
+- groups of 32 weights, scale = max|w| / 7, 4-bit values packed eight to a uint32;
+- the tensor layout (names, shards, offsets), `mlc-chat-config.json` and the tokenizer are copied from the prebuilt WebLLM model of the same base, so the browser runs the model library WebLLM already ships.
+
+On the untrained base models, it reproduces the prebuilt files **byte for byte**: 4 Qwen shards and 6 LFM shards checked, covering every tensor type. The two prebuilt files were made by different MLC builds whose float16 arithmetic differs in the last bit:
+- Qwen: scale × float16(1/7), round half up;
+- LFM: scale ÷ 7, round half to even.
+
+The script supports both.
+
+### One pitfall
+
+The bench first sent Qwen3's `enable_thinking: false` switch to every model. For LFM it put an empty `<think></think>` block in front of the answer, which LFM never saw in training. 12 of 145 answers then came out as `key:value` lines instead of JSON (80.0% whole badge). Sending the switch only to Qwen fixed it. Each student must get exactly the chat format it was trained on.
+
 ## Next
 
-1. Merge each adapter, quantize to 4 bits (q4f16_1) and convert for WebLLM. Both architectures are in WebLLM's prebuilt list, so only the weights need converting.
-2. Run both students in the browser on the 145 listings: the accuracy after quantization, and the real speed.
-3. Pick the student (accuracy vs speed and download size) and wire it into the extension, with the grounding check as a guard.
+1. Pick the student:
+   - **LFM2.5 1.2B** if speed and download size matter most;
+   - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence. LFM has Liquid's own licence, which matters for open-sourcing.
+2. Wire the chosen student into the extension, with the grounding check as a guard: an amount not found in the listing becomes `+?`.
+3. Measure on a slower machine than the M4 Pro.
 
 ## Reproduce
 
@@ -131,6 +169,8 @@ python3 -I research/check_train_labels.py sonnet         # check teacher labels
 python3 -I research/train/build_dataset.py               # SFT train/val/test JSONL
 # train on Colab: research/train/colab_train.ipynb
 research/train/eval_local.sh Qwen/Qwen3-1.7B qwen3-1.7b  # untrained short/long + trained, with latency
+python research/train/export_webllm.py qwen3-1.7b        # merge + 4-bit for WebLLM
+node research/browser-bench/student.mjs qwen3-1.7b-q4f16_1-MLC   # 145 listings in Chrome
 uv run --with matplotlib python research/train/plot_loss.py
 ```
 
