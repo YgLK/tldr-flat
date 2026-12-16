@@ -184,7 +184,6 @@ def main() -> None:
         "gradient_accumulation_steps": args.grad_accum,
         "learning_rate": args.lr,
         "lr_scheduler_type": "cosine",
-        "warmup_ratio": 0.05,
         "weight_decay": 0.01,
         "bf16": use_bf16,
         "fp16": not use_bf16,
@@ -202,6 +201,10 @@ def main() -> None:
         "seed": args.seed,
         "report_to": "none",
     }
+    if "warmup_ratio" in sft_params:
+        sft_kwargs["warmup_ratio"] = 0.05
+    elif "warmup_steps" in sft_params:
+        sft_kwargs["warmup_steps"] = max(1, int(0.05 * steps_per_epoch * args.epochs))
     if "max_length" in sft_params:
         sft_kwargs["max_length"] = args.max_length
     elif "max_seq_length" in sft_params:

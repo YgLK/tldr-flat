@@ -12,6 +12,12 @@ Usage:
 
   # Run greedy inference with a base model + LoRA adapter:
   python3 research/train/eval_student.py --model Qwen/Qwen3-1.7B --adapter out/qwen3-1.7b-lora/adapter --save-preds out/qwen3-lora.jsonl
+
+  # Untrained model with the full rules prompt and two worked examples, plus TTFT/TPOT on 30 listings:
+  python3 research/train/eval_student.py --model Qwen/Qwen3-1.7B --prompt long --timing 30
+
+--prompt short (default) is the one-sentence prompt the student is trained with. --prompt long adds the
+labeling rules and two examples: what an untrained model needs to have a chance, and what training removes.
 """
 from __future__ import annotations
 
@@ -28,6 +34,33 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from build_dataset import OUT_DIR, amount_found, badge_tuple, target_total
+
+# The rules of docs/extraction-spec.md in prompt form, for the student's output shape. Mirrors SIMPLE_SYSTEM in
+# research/browser-bench/simple.mjs, with extras as a list and the deposit added.
+LONG_SYSTEM = """Read a Polish flat rental listing and return ONLY JSON:
+{"rent":int,"admin_status":"stated"|"none"|"unknown","admin":int,"extras":[int,...],"metered":bool,"deposit":int|null}
+rent = base rent paid to the owner (odstępne, czynsz najmu, cena). If the description states a different rent than PRICE, use the description. If the description gives two different rents (e.g. Polish and English parts disagree), use the one equal to PRICE. If the text's own total adds up only with PRICE, the text rent is a typo: use PRICE.
+admin_status = "stated" if an admin fee (czynsz administracyjny, opłaty administracyjne/eksploatacyjne, czynsz + media as one fixed sum) is given, "none" if the text says there is none or it is included (bezczynszowe, w cenie, brak czynszu), else "unknown".
+admin = that fee in zł, 0 if none or unknown. A fixed "media"/"opłaty" sum that is the only charge besides rent is the admin fee. Seasonal fee: the higher figure. A FIELD czynsz of 0 or 1 is a placeholder; otherwise use the FIELD when the text gives no fee. A utility estimate ("prąd, gaz, woda około 800 zł przy 2 osobach") is never the admin fee.
+extras = list of other fixed monthly payments: ryczałt, zaliczka na media/prąd/C.O., internet, parking that belongs to the flat or is in the price. Not optional costs (opcja, możliwość, dostępne, za dodatkową opłatą, parking offered as an add-on), not surcharges for a second person or a pet, not estimates.
+metered = true if some costs are paid by usage (wg zużycia, wg liczników, wg faktur, media dodatkowo), a utility is excluded from a fixed sum ("oprócz prądu"), included only up to a cap, or a bare utility amount is given ("prąd: 150 zł", not a zaliczka/ryczałt).
+deposit = the kaucja in zł ("dwukrotność czynszu" = 2 x rent), null if not stated, a range ("od 2600"), or "do uzgodnienia".
+Rent "z opłatami": if it equals PRICE + FIELD, rent = PRICE and admin = FIELD; otherwise the whole amount is rent, admin_status "none". Fee ranges: the higher figure. Ignore promotions. Several units: the one matching PRICE. Count each cost once. Round to whole złoty. Never add amounts up and never compute a difference."""
+
+LONG_SHOTS = [
+    {"role": "user", "content": "TITLE: Kawalerka Podgórze\nPRICE: 2100 zł\nFIELD czynsz (dodatkowo): 1\nDESCRIPTION:\nWynajmę kawalerkę 28 m2. Cena najmu 2100 zł + czynsz administracyjny 450 zł + internet 50 zł. Prąd wg licznika. Kaucja 2100 zł."},
+    {"role": "assistant", "content": '{"rent":2100,"admin_status":"stated","admin":450,"extras":[50],"metered":true,"deposit":2100}'},
+    {"role": "user", "content": "TITLE: 2 pokoje bezczynszowe Nowa Huta\nPRICE: 2400 zł\nFIELD czynsz (dodatkowo): null\nDESCRIPTION:\nMieszkanie bezczynszowe, opłaty administracyjne są w cenie najmu. Ryczałt za ogrzewanie 200 zł miesięcznie. Media według zużycia ok. 300 zł. Kaucja: dwukrotność czynszu."},
+    {"role": "assistant", "content": '{"rent":2400,"admin_status":"none","admin":0,"extras":[200],"metered":true,"deposit":4800}'},
+]
+
+
+def prompt_messages(row: dict, prompt: str) -> list[dict]:
+    """The chat the model sees: the training prompt, or the long rules prompt with two worked examples."""
+    if prompt == "long":
+        return [{"role": "system", "content": LONG_SYSTEM}, *LONG_SHOTS, row["messages"][1]]
+    return row["messages"][:2]
+
 
 _THINK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
@@ -195,8 +228,10 @@ def run_hf_inference(
     model_name: str,
     adapter_path: str | None = None,
     max_new_tokens: int = 96,
-    batch_size: int = 8,
+    batch_size: int = 4,
     load_in_4bit: bool = False,
+    prompt: str = "short",
+    timing_n: int = 0,
 ) -> tuple[dict[str, str], dict]:
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -220,15 +255,25 @@ def run_hf_inference(
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter_path)
     model.eval()
+    for attr in ("temperature", "top_p", "top_k", "min_p"):
+        if hasattr(model.generation_config, attr):
+            setattr(model.generation_config, attr, None)
 
-    prompts = [format_inference_prompt(tokenizer, row["messages"][:2]) for row in test_rows]
+    prompts = [format_inference_prompt(tokenizer, prompt_messages(row, prompt)) for row in test_rows]
     preds: dict[str, str] = {}
     t0 = time.perf_counter()
 
     for i in range(0, len(test_rows), batch_size):
         batch_rows = test_rows[i : i + batch_size]
         batch_prompts = prompts[i : i + batch_size]
-        enc = tokenizer(batch_prompts, return_tensors="pt", padding=True, truncation=True, max_length=3072).to(model.device)
+        enc = tokenizer(
+            batch_prompts,
+            return_tensors="pt",
+            padding=True,
+            truncation=True,
+            max_length=3072,
+            add_special_tokens=False,
+        ).to(model.device)
         in_len = enc["input_ids"].shape[1]
         with torch.inference_mode():
             out = model.generate(
@@ -243,7 +288,51 @@ def run_hf_inference(
             preds[row["id"]] = text.strip()
 
     elapsed = time.perf_counter() - t0
-    return preds, {"seconds": round(elapsed, 2), "ms_per_listing": round(1000 * elapsed / max(len(test_rows), 1), 1)}
+    timing = {"seconds": round(elapsed, 2), "ms_per_listing": round(1000 * elapsed / max(len(test_rows), 1), 1)}
+    if timing_n:
+        timing |= measure_latency(model, tokenizer, prompts[:timing_n], max_new_tokens)
+    return preds, timing
+
+
+def measure_latency(model, tokenizer, prompts: list[str], max_new_tokens: int) -> dict:
+    """Per-listing latency at batch size 1, the way the extension runs: TTFT is the time to the first token
+    (reading the prompt), TPOT the time per output token after it. Measured on the GPU here, so compare runs
+    with each other, not with the browser."""
+    import statistics
+    import torch
+
+    sync = torch.cuda.synchronize if torch.cuda.is_available() else (lambda: None)
+
+    def gen(enc, n):
+        sync()
+        t = time.perf_counter()
+        with torch.inference_mode():
+            out = model.generate(**enc, max_new_tokens=n, do_sample=False,
+                                 pad_token_id=tokenizer.pad_token_id, eos_token_id=tokenizer.eos_token_id)
+        sync()
+        return time.perf_counter() - t, out.shape[1] - enc["input_ids"].shape[1]
+
+    enc0 = tokenizer(prompts[0], return_tensors="pt", add_special_tokens=False).to(model.device)
+    gen(enc0, 4)  # warm-up: first call pays for kernel setup
+    ttft, tpot, in_toks, out_toks = [], [], [], []
+    for text in prompts:
+        enc = tokenizer(text, return_tensors="pt", add_special_tokens=False).to(model.device)
+        first, _ = gen(enc, 1)
+        total, n = gen(enc, max_new_tokens)
+        ttft.append(first)
+        in_toks.append(enc["input_ids"].shape[1])
+        out_toks.append(n)
+        if n > 1:
+            tpot.append((total - first) / (n - 1))
+    ms = lambda xs: round(1000 * statistics.median(xs), 1) if xs else None
+    return {
+        "latency_n": len(prompts),
+        "prompt_tokens_median": int(statistics.median(in_toks)),
+        "output_tokens_median": int(statistics.median(out_toks)),
+        "ttft_ms_median": ms(ttft),
+        "tpot_ms_median": ms(tpot),
+        "ms_per_listing_bs1_median": round(1000 * statistics.median(ttft) + (statistics.median(out_toks) - 1) * (statistics.median(tpot) if tpot else 0) * 1000, 1),
+    }
 
 
 def print_report(label: str, report: dict, show_misses: int = 15) -> None:
@@ -278,6 +367,10 @@ def main() -> None:
     p.add_argument("--save-preds", type=pathlib.Path, help="Write per-listing predictions JSONL here")
     p.add_argument("--save-report", type=pathlib.Path, help="Write full JSON score report here")
     p.add_argument("--show-misses", type=int, default=15)
+    p.add_argument("--prompt", choices=("short", "long"), default="short",
+                   help="short: the one-sentence training prompt; long: labeling rules + two worked examples")
+    p.add_argument("--timing", type=int, default=0, metavar="N",
+                   help="Also measure TTFT/TPOT at batch size 1 on the first N test listings")
     args = p.parse_args()
 
     test_rows = load_test_rows(args.test)
@@ -295,7 +388,7 @@ def main() -> None:
             for x in [json.loads(line)]
         }
     elif args.model:
-        label = f"{args.model}" + (f" + {args.adapter}" if args.adapter else "")
+        label = f"{args.model}" + (f" + {args.adapter}" if args.adapter else "") + f" [{args.prompt} prompt]"
         preds, timing = run_hf_inference(
             test_rows,
             args.model,
@@ -303,6 +396,8 @@ def main() -> None:
             max_new_tokens=args.max_new_tokens,
             batch_size=args.batch_size,
             load_in_4bit=args.load_in_4bit,
+            prompt=args.prompt,
+            timing_n=args.timing,
         )
     else:
         p.error("Pass one of --baseline, --from-predictions, or --model")
@@ -314,11 +409,16 @@ def main() -> None:
                 f.write(json.dumps({"id": row["id"], "content": preds.get(row["id"], "")}, ensure_ascii=False) + "\n")
 
     report = score_predictions(test_rows, preds)
+    report["prompt"] = args.prompt if args.model else None
     if timing:
         report["timing"] = timing
     print_report(label, report, show_misses=args.show_misses)
     if timing:
-        print(f"  Timing: {timing['seconds']}s total ({timing['ms_per_listing']} ms/listing)")
+        print(f"  Timing: {timing['seconds']}s total ({timing['ms_per_listing']} ms/listing, batched)")
+        if "ttft_ms_median" in timing:
+            print(f"  Latency (bs=1, n={timing['latency_n']}): prompt {timing['prompt_tokens_median']} tok, "
+                  f"TTFT {timing['ttft_ms_median']} ms, TPOT {timing['tpot_ms_median']} ms, "
+                  f"~{timing['ms_per_listing_bs1_median']} ms/listing")
 
     if args.save_report:
         args.save_report.parent.mkdir(parents=True, exist_ok=True)
