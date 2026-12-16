@@ -58,11 +58,7 @@ python3 -I research/train/eval_student.py --baseline
 
 Cell 7 prints a side-by-side comparison table across the naive baseline and all trained candidates.
 
-## 3. Compile the winner for WebLLM (later)
-
-Once one candidate clearly wins on `test_report.json`, download its `merged/` folder from Google Drive, quantize with `mlc_llm` (`q4f16_1`), and benchmark it in `research/browser-bench/run.mjs`.
-
-## Run a student in the browser (WebLLM)
+## 3. Run a student in the browser (WebLLM)
 
 1. Put the adapter from Colab in `research/data/runs/<run>/adapter/`.
 2. Merge it and quantize to q4f16_1 in WebLLM's layout (no MLC install needed; torch, transformers, peft,
