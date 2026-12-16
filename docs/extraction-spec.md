@@ -63,7 +63,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 
 ### Extras
 
-- Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking.
+- Count only fixed, mandatory monthly payments: ryczałt, zaliczka na media, fixed heating, a paid internet line, required parking, a waste fee (wywóz śmieci, odpady) given as its own amount ("wywóz śmieci 120 zł"). A waste fee the text lists inside the admin fee ("czynsz (w tym śmieci) 634 zł") is part of the admin fee, not an extra.
 - Count a cost the text lists with an amount and does not mark optional ("miejsce postojowe 200 zł" in the cost list). Note it in the label.
 - Leave out costs the text marks optional: opcja, opcjonalnie, możliwość, do wynajęcia osobno, dostępne ("dwa dostępne miejsca postojowe po 300 zł"), za dodatkową opłatą.
 - Leave out a parking space, garage or storage room offered as an add-on: "DODATKOWO: prawo do wyłącznego korzystania z miejsca postojowego w hali garażowej za cenę 200,00 zł/m-c". Count it only when the text ties it to the flat ("do mieszkania przynależy miejsce parkingowe… 300 zł") or puts it in the price ("3 500 zł + 200 MP").
