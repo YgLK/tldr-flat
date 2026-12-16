@@ -88,7 +88,7 @@ def main() -> None:
                 ax.plot(xs, ys, color=color, lw=2)
                 ax.annotate(f"{name}\n{c[1]:.2f} ms/token", (xs[-1], ys[-1]), xytext=(4, 0), textcoords="offset points",
                             va="center", fontsize=9, color=INK)
-        ax.set_title(title, loc="left", fontsize=11, color=INK)
+        ax.set_title(title, fontsize=11, color=INK)
         ax.set_xlabel("Prompt tokens (listing length)")
         ax.set_ylabel(ylabel)
         ax.set_xlim(0, 2800 if key == "T" else 2300)
