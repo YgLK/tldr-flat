@@ -27,7 +27,7 @@ npm run build
 
 Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
 
-Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`. Na stronie opcji wybierasz model: Qwen3 1.7B (domyślny, dokładniejszy, ok. 1 s na ogłoszenie) albo LFM2.5 1.2B (szybszy, ok. 0,6 s). Wymaga Chrome 124 lub nowszego z WebGPU.
+Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`. Na stronie opcji wybierasz model: LFM2.5 1.2B (domyślny, ok. 0,6 s na ogłoszenie, mniej obciąża przeglądarkę) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s). Wymaga Chrome 124 lub nowszego z WebGPU.
 
 ## Rozwój
 
@@ -45,5 +45,5 @@ Nic nie opuszcza przeglądarki. Model działa lokalnie, a wagi są częścią ro
 ## Ograniczenia
 
 - Ogłoszenia są odczytywane ze stanu, który OLX osadza w stronie. Po nawigacji bez przeładowania (paginacja, filtry) rozszerzenie pobiera HTML nowej strony i odczytuje go ponownie.
-- Model podaje cały znaczek poprawnie w ok. 90% ogłoszeń (Qwen; LFM ok. 88%). Sprawdzenie kwot dowodzi, że kwota jest w ogłoszeniu, a nie że jest właściwa.
-- Model ładuje się kilka sekund po pierwszym ogłoszeniu; po 10 minutach bezczynności jest zwalniany, żeby oddać pamięć GPU.
+- Model podaje cały znaczek poprawnie w ok. 88% ogłoszeń (LFM; Qwen ok. 90%). Sprawdzenie kwot dowodzi, że kwota jest w ogłoszeniu, a nie że jest właściwa.
+- Model ładuje się kilka sekund po pierwszym ogłoszeniu; po 10 minutach bezczynności jest zwalniany, żeby oddać pamięć GPU. Dzieli GPU z rysowaniem strony przez Chrome, więc czeka, gdy przewijasz albo piszesz.

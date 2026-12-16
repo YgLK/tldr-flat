@@ -179,12 +179,14 @@ The bench first sent Qwen3's `enable_thinking: false` switch to every model. For
 
 ## Next
 
-1. Pick the student:
+1. ~~Pick the student~~ LFM2.5 1.2B is the default: in the user's own Chrome it was clearly faster and made the page lag less. Qwen stays selectable. The trade-offs were:
    - **LFM2.5 1.2B** if speed and download size matter most;
    - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence.
    - LFM's licence ([LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct/blob/main/LICENSE)) allows use, fine-tuning and redistribution, and commercial use only below $10M annual revenue (§5). A published fine-tune must ship the licence, mark the changed files and keep the notices (§4). The repository could then be "code under MIT, model under the LFM Open License", but not fully open source in the OSI sense. Not legal advice.
-2. ~~Wire the student into the extension~~ Done: both students ship and the options page picks one (Qwen by default). An amount not found in the listing is left out of the total and shown as `+?`. On 12 test listings in the extension, Qwen got 9 totals right and LFM 10; the whole page took 12 s and 8 s from a cold start, model load included.
+2. ~~Wire the student into the extension~~ Done: both students ship and the options page picks one (LFM by default). An amount not found in the listing is left out of the total and shown as `+?`. On 12 test listings in the extension, Qwen got 9 totals right and LFM 10; the whole page took 12 s and 8 s from a cold start, model load included.
 3. Measure on a slower machine than the M4 Pro.
+
+The model shares the GPU with Chrome's drawing of every tab, so pages stutter while it reads a prompt. The extension holds the next listing until the user has stopped scrolling or typing for 0.4 s, and reads prompts in 256-token chunks instead of 1 024 (no measurable cost: 12 listings in 8.1 s vs 8.0 s). With 8 s of scrolling during extraction, the longest frame was 17 ms with the pause and 50 ms without (headless Chrome, which does not show the stutter seen in a normal window).
 
 ## Reproduce
 

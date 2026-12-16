@@ -2,7 +2,7 @@ import { describeCosts, describePending, formatPln, isOverBudget, knownTotal, pl
 import { monthlyTotal } from "./costs.ts";
 import { describeLease, leaseTerms } from "./lease.ts";
 import type { Listing } from "./domain.ts";
-import type { Reply, Request } from "./messages.ts";
+import type { Activity, Reply, Request } from "./messages.ts";
 import { parseListings } from "./olx-state.ts";
 
 function findCard(l: Listing): Element | null {
@@ -203,6 +203,15 @@ async function tick() {
       .catch(() => {});
   }
 }
+
+// Tell the model to hold the next listing while the user scrolls: it shares the GPU that draws this page.
+let lastSignal = 0;
+const signalActivity = () => {
+  if (Date.now() - lastSignal < 150) return;
+  lastSignal = Date.now();
+  chrome.runtime.sendMessage({ type: "user-activity" } satisfies Activity).catch(() => {});
+};
+for (const ev of ["wheel", "scroll", "touchmove", "keydown"]) addEventListener(ev, signalActivity, { passive: true, capture: true });
 
 // Content scripts cannot see the page's pushState, and React may re-render cards, so poll.
 void tick();

@@ -6,24 +6,24 @@ import { FIELD_QUOTE, PRICE_QUOTE, type Amount, type Costs, type Listing } from 
  * copies the weights to dist/models/<id>/. Bump `revision` when the weights change: it is part of the cache key.
  */
 export const MODELS = {
-  "qwen3-1.7b": {
-    label: "Qwen3 1.7B: dokładniejszy, ok. 1 s na ogłoszenie, 939 MB",
-    base: "Qwen3-1.7B-q4f16_1-MLC",
-    // Trained with the chat template's empty <think></think> block (enable_thinking=False).
-    thinkingSwitch: true,
-    revision: "lora-1",
-  },
   "lfm2.5-1.2b": {
-    label: "LFM2.5 1.2B: szybszy, ok. 0,6 s na ogłoszenie, 633 MB",
+    label: "LFM2.5 1.2B: szybszy i mniej obciąża przeglądarkę, ok. 0,6 s na ogłoszenie, 633 MB (domyślny)",
     base: "LFM2.5-1.2B-Instruct-q4f16_1-MLC",
     // LFM has no thinking switch; sending Qwen's breaks its answers.
     thinkingSwitch: false,
     revision: "lora-1",
   },
+  "qwen3-1.7b": {
+    label: "Qwen3 1.7B: odrobinę dokładniejszy, ok. 1 s na ogłoszenie, 939 MB",
+    base: "Qwen3-1.7B-q4f16_1-MLC",
+    // Trained with the chat template's empty <think></think> block (enable_thinking=False).
+    thinkingSwitch: true,
+    revision: "lora-1",
+  },
 } as const;
 
 export type ModelId = keyof typeof MODELS;
-export const DEFAULT_MODEL: ModelId = "qwen3-1.7b";
+export const DEFAULT_MODEL: ModelId = "lfm2.5-1.2b";
 export const isModelId = (x: unknown): x is ModelId => typeof x === "string" && x in MODELS;
 
 /** The system prompt the students were trained on (STUDENT_SYSTEM in research/train/build_dataset.py). Do not edit. */

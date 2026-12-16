@@ -27,7 +27,7 @@ npm run build
 
 The model weights are not in the repository. The build copies them from `research/data/export/<model>-q4f16_1-MLC`, which `research/train/export_webllm.py` writes (see the training README), and downloads WebLLM's compiled library for each model once.
 
-Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Visit an OLX flats search page under `https://www.olx.pl/nieruchomosci/mieszkania/`. The options page picks the model: Qwen3 1.7B (default, more accurate, about 1 s per listing) or LFM2.5 1.2B (faster, about 0.6 s). Needs Chrome 124 or newer with WebGPU. The extension's interface is in Polish.
+Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Visit an OLX flats search page under `https://www.olx.pl/nieruchomosci/mieszkania/`. The options page picks the model: LFM2.5 1.2B (default, about 0.6 s per listing, lighter on the browser) or Qwen3 1.7B (slightly more accurate, about 1 s). Needs Chrome 124 or newer with WebGPU. The extension's interface is in Polish.
 
 ## Development
 
@@ -45,5 +45,5 @@ Nothing leaves the browser. The model runs locally and the weights ship inside t
 ## Limits
 
 - Listings come from the state OLX embeds in the page. After client-side navigation (pagination, filters) the extension fetches the new page's HTML to read it again.
-- The model gets the whole badge right on about 90% of listings (Qwen; LFM about 88%). The grounding check proves an amount is in the listing, not that it is the right one.
-- The model loads a few seconds after the first listing; it is unloaded after 10 idle minutes to free GPU memory.
+- The model gets the whole badge right on about 88% of listings (LFM; Qwen about 90%). The grounding check proves an amount is in the listing, not that it is the right one.
+- The model loads a few seconds after the first listing; it is unloaded after 10 idle minutes to free GPU memory. It shares the GPU with Chrome's drawing of the page, so it waits while you scroll or type.

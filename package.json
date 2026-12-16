@@ -17,6 +17,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@mlc-ai/web-llm": "^0.2.89"
+    "@mlc-ai/web-llm": "0.2.89"
   }
 }

@@ -153,5 +153,5 @@ The extension caches each answer under a hash of the listing text, price, fee fi
 | `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped: the fine-tuned student runs in the browser |
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
-| Student model | Trained and shipped; the default (Qwen or LFM) is not settled |
+| Student model | Trained and shipped; LFM2.5 1.2B by default, Qwen3 1.7B selectable |
 | Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |
