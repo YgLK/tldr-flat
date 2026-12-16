@@ -1,0 +1,137 @@
+# Fine-tuning a small model to read rental costs
+
+RentReveal asks a language model to read an OLX listing and return the monthly costs. The extension ships with Claude Haiku through OpenRouter, which needs the user's API key. This document records the work to replace it with a small model that runs in the browser: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
+
+The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number below was measured on the same 145 listings.
+
+## Test set
+
+- 148 listings, 37 each from Warszawa, Wrocław, Gdańsk and Poznań, drawn with a fixed seed (`research/testset_ids.json`).
+- Labeled by hand, one listing at a time, on a local labeling page (`research/make_label_page.py`). Each label has the rent, the admin fee and its status (stated, none or unknown), fixed extras, whether usage-based costs come on top (⚡), and the deposit.
+- Every rule settled while labeling went into the spec and the prompts in the same commit. About 30 rules came out of this, such as the czynsz field at or above the price, advances (zaliczki) versus usage estimates, the price + field split, and multi-unit listings.
+- 3 listings are marked ambiguous and excluded from scoring, which leaves **145**.
+- After labeling, a blind Sonnet run (one that never saw the labels or drafts) was compared with the labels. 6 listings differed, and 2 of those were labeling errors that were then fixed.
+
+## Metrics
+
+- **Total**: the fixed monthly total (rent + admin fee if stated + extras) matches the label exactly.
+- **Whole badge**: what the card shows is right: the total, the `+?` (admin fee status) and the `⚡`. This is the main metric.
+- **Valid JSON**: the answer parses and has the right shape.
+- **Grounded**: every amount in the answer appears in the listing text, or equals the price or the czynsz field.
+
+## Teacher comparison
+
+Each candidate labeled all 148 listings blind from the spec. Scored on 145:
+
+| Teacher | Total | Whole badge |
+|---|---|---|
+| Claude Opus 5.5 | 99% | 99% |
+| Claude Sonnet 5.5 | 99% | 98% |
+| Gemini 4 Neon | 98% | 97% |
+| DeepSeek V4.1 Flash (older prompt) | 83% | 72% |
+
+Opus, Sonnet and Gemini are within noise of each other. **Sonnet** labeled the training set because it costs less than Opus at the same accuracy. On the 6 listings where the human label overrode the draft, a fresh Sonnet run matched 5, which suggests its score is not just agreement with its own drafts.
+
+Where all three big models went wrong, the spec was the problem, and two rules were added: a rent typo is checked against the text's own total, and a utility estimate is never the admin fee.
+
+## Training data
+
+- 7 054 listings collected from 7 cities (adds Kraków, Łódź and Katowice). The test set, the 52 earlier Kraków listings, and reposted copies of any of them are removed by text hash, so no test listing leaks into training.
+- 5 000 sampled with a fixed seed, in 100 batches of 50, labeled by Sonnet from the spec (`research/make_train_batches.py`, `research/data/train/TASK.md`).
+- `research/check_train_labels.py` requires every amount to appear in the listing and every quote to be verbatim. 4 listings failed and 39 were marked ambiguous; all of these were dropped.
+- Final split: **4 712 train, 245 validation, 145 test**.
+- The student learns a compact answer, `{"rent","admin_status","admin","extras":[...],"metered","deposit"}`, from a one-sentence prompt. The rules live in the weights, not in the prompt.
+
+## Training
+
+LoRA in bf16 on a Colab L4 (`research/train/train_lora.py`, `colab_train.ipynb`). Both students use the same settings:
+
+| Setting | Value |
+|---|---|
+| LoRA rank / alpha | 16 / 32, all linear layers |
+| Epochs | 3 (882 steps) |
+| Learning rate | 2e-4, cosine, 5% warmup |
+| Effective batch | 16 |
+| Max length | 2 560 tokens |
+| Loss | cross-entropy on the answer tokens only |
+| Checkpoint | lowest validation loss |
+
+QLoRA was not needed: both models fit in bf16 on 24 GB.
+
+![Train and validation loss](img/loss_curves.png)
+
+- Most of the loss is gone after about 0.2 epochs, which is the model learning the answer format.
+- Validation loss flattens after epoch 2 to 2.5. The best checkpoints are Qwen at epoch 2.5 (0.0078) and LFM at epoch 3 (0.0153).
+- Training loss drops at each epoch boundary while validation loss stays flat: mild overfitting in the third epoch. The best-checkpoint rule keeps it from hurting the result, but early stopping would have saved about 15–20% of the training time.
+
+## Results
+
+All rows are on the 145 test listings and the same MacBook (M4 Pro, PyTorch on the Apple GPU). Latency is measured at batch size 1 on 30 listings; the medians are shown. The long prompt is the labeling rules plus two worked examples (`--prompt long` in `research/train/eval_student.py`).
+
+| Model | Variant | Total | Whole badge | Valid JSON | Grounded | Prompt | TTFT | Per listing |
+|---|---|---|---|---|---|---|---|---|
+| No AI | price + czynsz field | 64.8% | 22.8% | 100% | 100% | – | – | – |
+| Qwen3 1.7B | untrained, short prompt | 49.0% | 3.4% | 99.3% | 97.9% | 540 tok | 293 ms | 942 ms |
+| | untrained, long prompt | 59.3% | 35.2% | 98.6% | 93.8% | 1 379 tok | 730 ms | 1 408 ms |
+| | **LoRA** | **95.2%** | **90.3%** | 100% | 99.3% | 540 tok | 346 ms | 1 090 ms |
+| LFM2.5 1.2B | untrained, short prompt | 0.0% | 0.0% | 77.2% | 47.6% | 539 tok | 199 ms | 742 ms |
+| | untrained, long prompt | 34.5% | 2.1% | 89.7% | 69.7% | 1 385 tok | 474 ms | 914 ms |
+| | **LoRA** | **91.0%** | **87.6%** | 100% | 99.3% | 539 tok | 235 ms | **634 ms** |
+| Sonnet 5.5 | teacher | 99% | 98% | | | | | |
+
+Per field after LoRA:
+
+| Field | Qwen3 1.7B | LFM2.5 1.2B |
+|---|---|---|
+| Rent | 97.9% | 97.9% |
+| Admin status | 98.6% | 98.6% |
+| Admin fee | 97.9% | 93.8% |
+| Extras | 97.9% | 97.2% |
+| ⚡ | 95.2% | 96.6% |
+| Deposit | 99.3% | 97.9% |
+
+### What training bought
+
+- **Neither untrained model beats price + field**, even with every rule in the prompt. Without training, a small model is not worth running here.
+- **Qwen:** the whole badge rises from 35% with the best prompt to 90% after LoRA. LoRA is also 23% faster per listing, because the prompt is 2.5× shorter (TTFT 730 → 346 ms).
+- **LFM:** untrained, it produces nonsense: the listing's id as the admin fee, `"admin_status": "znany"`. After LoRA it gets 87.6% of badges right.
+- Both students always return valid JSON. In 99.3% of listings every amount comes from the text.
+
+### Where the students are wrong
+
+- **Qwen (15 listings):**
+  - 7 are ⚡ calls in both directions. These are the same borderline wordings that were argued over while labeling.
+  - 3 are cases the big teachers also got wrong: a rent typo, a utility estimate for two people, and the price + field split.
+  - The rest are real misses: a missed advance (132 zł), a missed 49 zł extra, the lower seasonal fee taken instead of the higher one, a wrong unit's rent, and one misread amount (2 000 instead of 200). That last one is the only ungrounded amount.
+- **LFM (8 listings that Qwen gets right):**
+  - rounding: 1 210 for 1 210,52, and 338 for 337;
+  - the lower seasonal fee (470 instead of 650, 270 instead of 450);
+  - a missed second extra.
+- 9 badge errors are shared by both students: the hard cases.
+
+The extension can catch an ungrounded amount without a model: an amount that does not appear in the listing is shown as `+?`.
+
+### Caveats
+
+- 145 listings is a small test. At 90%, the uncertainty is about ±5 points.
+- The latency was measured with PyTorch on the Mac. It is good for comparing variants with each other, but it is not what users see. On the Mac, LFM runs a slow reference version of its convolution layers (`causal_conv1d`), so its numbers understate it. In an earlier WebLLM benchmark, LFM2.5 1.2B read prompts about 1.8× faster than Qwen3 1.7B.
+- The Mac computes in fp16 and the L4 in bf16. Qwen's local result matches Colab exactly; LFM's differs by one listing (87.6% vs 88.3% in Colab).
+
+## Next
+
+1. Merge each adapter, quantize to 4 bits (q4f16_1) and convert for WebLLM. Both architectures are in WebLLM's prebuilt list, so only the weights need converting.
+2. Run both students in the browser on the 145 listings: the accuracy after quantization, and the real speed.
+3. Pick the student (accuracy vs speed and download size) and wire it into the extension, with the grounding check as a guard.
+
+## Reproduce
+
+```sh
+python3 -I research/make_train_batches.py 50 5000      # batches for the teacher
+python3 -I research/check_train_labels.py sonnet         # check teacher labels
+python3 -I research/train/build_dataset.py               # SFT train/val/test JSONL
+# train on Colab: research/train/colab_train.ipynb
+research/train/eval_local.sh Qwen/Qwen3-1.7B qwen3-1.7b  # untrained short/long + trained, with latency
+uv run --with matplotlib python research/train/plot_loss.py
+```
+
+The listing data is not in the repository: it contains landlords' names and phone numbers.
