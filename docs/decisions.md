@@ -125,6 +125,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Context:** an MV3 service worker can be stopped after 30 s without events, which would drop a loaded model and force a reload of several seconds.
 - **Decision:** a hidden offscreen page (`offscreen.html`) holds the engine and answers one listing at a time. The service worker checks the cache, creates the page on the first miss and forwards listings to it; while requests are in flight it pings an extension API every 20 s to stay alive.
 - **Also:** the engine is unloaded after 10 idle minutes to free GPU memory.
+- **Fixed later:** `hasDocument()` turns true as soon as creation starts, before the page's script listens. Checking it per listing let listings that arrived during loading fail with "Receiving end does not exist" (6 to 73 error badges on a fresh page). Every listing now awaits one shared creation, with a short retry if the page is gone.
 
 ### 18. Grounding guard in the extension
 
