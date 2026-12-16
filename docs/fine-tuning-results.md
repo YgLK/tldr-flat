@@ -162,14 +162,15 @@ The same 145 listings on one OLX search page served from a file, through the bui
 
 | Student | p50 | p90 | p95 | p99 | Max | First badge | All 145 | Total | Whole badge |
 |---|---|---|---|---|---|---|---|---|---|
-| **LFM2.5 1.2B** | **625 ms** | **835 ms** | **1 020 ms** | **1 277 ms** | **1 329 ms** | **2.5 s** | **95 s** | 91.7% | 88.3% |
-| Qwen3 1.7B | 1 075 ms | 1 563 ms | 1 940 ms | 2 556 ms | 2 907 ms | 3.7 s | 167 s | 91.7% | 88.3% |
+| **LFM2.5 1.2B** | **634 ms** | **877 ms** | **1 040 ms** | **1 325 ms** | **1 336 ms** | **2.2 s** | **97 s** | 91.7% | 88.3% |
+| Qwen3 1.7B | 1 085 ms | 1 570 ms | 1 953 ms | 2 558 ms | 2 933 ms | 3.8 s | 168 s | 91.7% | **90.3%** |
 
 - First badge is from opening the page, with the model loaded from the extension's own files in a fresh profile.
-- The times match the bench above within a few milliseconds: the smaller prompt chunks cost nothing.
-- The slowest listings are the longest ones. LFM's p99 is about 2× its median, Qwen's about 2.4×.
+- The times match the bench above within 20 ms at every percentile: the smaller prompt chunks cost nothing. Repeated runs move each figure by a few tens of milliseconds.
+- p99 is about 2.1× the median for LFM and 2.4× for Qwen. The slow tail is the longest listings, not the model stalling: see [inference-speed.md](inference-speed.md).
 - A real page has about 40 listings: about 26 s with LFM and 45 s with Qwen until the last badge.
-- Qwen's whole badge drops from 90.3% to 88.3% here. The guard turns 3 of its answers whose amounts are not in the listing into `+?`, which does not match the label.
+- Accuracy is the bench's: Qwen gives the same answers, and LFM differs on one listing (which it now gets right), a rounding effect of the smaller chunks.
+- The first run of this test found a startup race: listings that arrived while the offscreen page was still loading got an error badge (6 to 73 of them per page, depending on timing). Fixed by having every listing wait on the same page creation; 0 errors in every run since.
 
 ### Converting without MLC
 

@@ -5,18 +5,37 @@ import type { OffscreenReply, OffscreenRequest, Reply, Request } from "./message
 import { loadSettings } from "./settings.ts";
 import { MODELS, STUDENT_SYSTEM, parseStudent } from "./student.ts";
 
-let creating: Promise<void> | null = null;
+// Every listing awaits the same creation: hasDocument() turns true as soon as creation starts, before the
+// page's script has registered its listener, so checking it per listing let messages reach no one.
+let ready: Promise<void> | null = null;
 
-async function ensureOffscreen(): Promise<void> {
-  if (await chrome.offscreen.hasDocument()) return;
-  creating ??= chrome.offscreen
-    .createDocument({
+function ensureOffscreen(): Promise<void> {
+  ready ??= (async () => {
+    if (await chrome.offscreen.hasDocument()) return;
+    await chrome.offscreen.createDocument({
       url: "offscreen.html",
       reasons: [chrome.offscreen.Reason.WORKERS],
       justification: "Runs the cost-extraction model on WebGPU.",
-    })
-    .finally(() => (creating = null));
-  await creating;
+    });
+  })().catch((e: unknown) => {
+    ready = null;
+    throw e;
+  });
+  return ready;
+}
+
+/** The page may still be loading (a worker restarted during its creation) or gone: check again and retry for up to 5 s. */
+async function askModel(req: OffscreenRequest): Promise<OffscreenReply> {
+  for (let attempt = 0; ; attempt++) {
+    await ensureOffscreen();
+    try {
+      return await chrome.runtime.sendMessage(req);
+    } catch (e) {
+      if (attempt >= 20 || !String(e).includes("Receiving end does not exist")) throw e;
+      ready = null;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
 }
 
 // A worker that only waits on the offscreen page can be stopped after 30 s idle; an extension API call resets that.
@@ -33,8 +52,7 @@ async function handle(listing: Listing): Promise<Reply> {
     const key = await cacheKey(listing, `${model}@${MODELS[model].revision}`, STUDENT_SYSTEM);
     const hit = await getCosts(key);
     if (hit) return { status: "ok", costs: hit };
-    await ensureOffscreen();
-    const reply: OffscreenReply = await chrome.runtime.sendMessage({ target: "offscreen", model, listing } satisfies OffscreenRequest);
+    const reply = await askModel({ target: "offscreen", model, listing });
     if (reply.status === "error") return reply;
     const costs = parseStudent(parseModelJson(reply.text), listing);
     await putCosts(key, costs);
