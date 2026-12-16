@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { monthlyTotal, parseCosts, parseModelJson } from "../src/costs.ts";
+import { monthlyTotal, parseCosts, parseModelJson } from "../research/browser-bench/teacher-costs.ts";
 import type { Listing } from "../src/domain.ts";
 import { parseListings } from "../src/olx-state.ts";
 
@@ -96,7 +96,7 @@ test("model JSON in a code fence parses; non-object output is rejected", () => {
 });
 
 test("rounds each amount to whole złoty before summing", async () => {
-  const { parseCosts, monthlyTotal } = await import("../src/costs.ts");
+  const { parseCosts, monthlyTotal } = await import("../research/browser-bench/teacher-costs.ts");
   const l = { id: "1", url: "", title: "Mieszkanie", price: 2400, rentField: null, areaM2: null, rooms: null, geo: { lat: 0, lon: 0, exact: false },
     description: "CENA WYNAJMU: 2400,00 zł + opłaty eksploatacyjne stałe 447,23 zł oraz zaliczka na C.O. 132,37 zł" };
   const c = parseCosts({

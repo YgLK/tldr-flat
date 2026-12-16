@@ -4,17 +4,17 @@
 
 [English](README.md)
 
-Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat prosi model językowy o wypisanie kosztów, każdy z dosłownym cytatem z ogłoszenia, odrzuca te, których cytatu w ogłoszeniu nie ma, a resztę sumuje w kodzie. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł +? ⚡`:
+Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat uruchamia w przeglądarce (WebGPU) mały, dotrenowany model językowy, który czyta każde ogłoszenie i podaje najem, czynsz administracyjny, inne stałe opłaty, informację, czy media są płatne wg zużycia, oraz kaucję. Kod odrzuca każdą kwotę, której w ogłoszeniu nie ma, a resztę sumuje. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł +? ⚡`:
 
 - kwota to najem + podany czynsz administracyjny + obowiązkowe stałe dopłaty
 - `+?` oznacza, że czynszu administracyjnego nigdzie nie podano
 - `⚡` oznacza, że część mediów jest płatna osobno według zużycia i nie wchodzi w sumę (które to media, zależy od ogłoszenia)
-- po najechaniu na znaczek widać każdą pozycję z jej cytatem
+- po najechaniu na znaczek widać każdą pozycję z fragmentem ogłoszenia, z którego pochodzi, a także kaucję i długość najmu
 
 Nad wynikami jest pole z miesięcznym budżetem. Mieszkania, których najlepiej znana suma go przekracza, spadają na koniec listy i są wyszarzone. Zanim model odpowie, najlepiej znana suma to cena plus pole czynszu z OLX (0 i 1 zł są pomijane); sumy mogą tylko rosnąć, więc mieszkanie ponad limitem nigdy pod niego nie wraca. Limit jest zapamiętywany między stronami.
 
 Pola, zasady etykietowania i to, kto co wyciąga, opisuje [docs/extraction-spec.md](docs/extraction-spec.md) (po angielsku).
-Prace nad zastąpieniem modelu z API małym modelem działającym w przeglądarce (etykietowanie, wybór nauczyciela, trening LoRA, wyniki) są w [docs/fine-tuning-results.md](docs/fine-tuning-results.md) (po angielsku).
+Wersja próbna (proof of concept) korzystała z Claude Haiku przez OpenRouter. Jak powstał lokalny model, który go zastąpił (etykietowanie, wybór nauczyciela, trening LoRA, dokładność i szybkość), opisuje [docs/fine-tuning-results.md](docs/fine-tuning-results.md) (po angielsku).
 
 Dowody, że ekstrakcja działa, są w `research/README.md`.
 
@@ -25,9 +25,9 @@ npm install
 npm run build
 ```
 
-Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Potem otwórz stronę opcji rozszerzenia i wpisz swój klucz API OpenRouter (domyślny model to `anthropic/claude-haiku-5.5`). Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`.
+Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
 
-Bez klucza znaczki pokazują „ustaw klucz” i prowadzą do strony opcji.
+Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`. Na stronie opcji wybierasz model: Qwen3 1.7B (domyślny, dokładniejszy, ok. 1 s na ogłoszenie) albo LFM2.5 1.2B (szybszy, ok. 0,6 s). Wymaga Chrome 124 lub nowszego z WebGPU.
 
 ## Rozwój
 
@@ -36,13 +36,14 @@ npm test            # node --test na czystych funkcjach
 npm run typecheck
 ```
 
-Układ kodu: `src/domain.ts` (typy), `src/olx-state.ts` (odczyt stanu osadzonego w stronie), `src/costs.ts` (sprawdzanie cytatów i `monthlyTotal`), `src/openrouter.ts` i `src/prompt.ts` (wywołanie modelu), `src/cache.ts` (IndexedDB), `src/background.ts`, `src/content.ts`, `src/options.ts`.
+Układ kodu: `src/domain.ts` (typy), `src/olx-state.ts` (odczyt stanu osadzonego w stronie), `src/student.ts` (modele, ich prompt, odczyt odpowiedzi i sprawdzanie kwot), `src/costs.ts` (`monthlyTotal`), `src/offscreen.ts` (uruchamia model przez WebLLM w ukrytej stronie rozszerzenia), `src/background.ts` (pamięć podręczna i przekazywanie), `src/cache.ts` (IndexedDB), `src/content.ts`, `src/options.ts`.
 
 ## Prywatność
 
-Tytuł, cena, pole czynszu i opis ogłoszenia są wysyłane do OpenRouter z Twoim własnym kluczem API, raz na ogłoszenie (wyniki są zapisywane w IndexedDB przeglądarki). Nic innego nie opuszcza przeglądarki: żadnej analityki, żadnych innych serwerów. Klucz leży w `chrome.storage.local` na Twoim komputerze, niezaszyfrowany. Strona opcji pokazuje łączne wydatki na OpenRouter (`usage.cost`, które OpenRouter zwraca przy każdym wywołaniu), zapisane lokalnie, z możliwością wyzerowania.
+Nic nie opuszcza przeglądarki. Model działa lokalnie, a wagi są częścią rozszerzenia; wyniki są zapisywane w IndexedDB przeglądarki. Żadnej analityki, żadnych serwerów, żadnego klucza API.
 
 ## Ograniczenia
 
 - Ogłoszenia są odczytywane ze stanu, który OLX osadza w stronie. Po nawigacji bez przeładowania (paginacja, filtry) rozszerzenie pobiera HTML nowej strony i odczytuje go ponownie.
-- Sprawdzenie cytatu dowodzi, że cytat jest w ogłoszeniu, a nie że model dobrze odczytał kwotę.
+- Model podaje cały znaczek poprawnie w ok. 90% ogłoszeń (Qwen; LFM ok. 88%). Sprawdzenie kwot dowodzi, że kwota jest w ogłoszeniu, a nie że jest właściwa.
+- Model ładuje się kilka sekund po pierwszym ogłoszeniu; po 10 minutach bezczynności jest zwalniany, żeby oddać pamięć GPU.

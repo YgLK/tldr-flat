@@ -168,17 +168,6 @@ function render(card: Element, l: Listing, reply: Reply) {
   if (reply.status === "ok") {
     const d = describeCosts(reply.costs);
     place(card, makeBadge(d.text, withFacts(d.tooltip, l), "ok"), monthlyTotal(reply.costs).fixed);
-  } else if (reply.status === "no-key") {
-    const el = makeBadge("ustaw klucz", "Ustaw klucz OpenRouter w opcjach TLDR Flat", "grey");
-    const pill = el.firstElementChild as HTMLElement;
-    pill.style.cursor = "pointer";
-    pill.style.textDecoration = "underline";
-    el.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      void chrome.runtime.sendMessage({ type: "open-options" } satisfies Request);
-    });
-    place(card, el, knownTotal(l));
   } else {
     place(card, makeBadge(`${formatPln(l.price)} ?`, `Błąd: ${reply.message}`, "error"), knownTotal(l));
   }

@@ -1,12 +1,12 @@
-import { DEFAULT_MODEL } from "./openrouter.ts";
+import { DEFAULT_MODEL, isModelId, type ModelId } from "./student.ts";
 
-export type Settings = { apiKey: string; model: string };
+export type Settings = { model: ModelId };
 
 export async function loadSettings(): Promise<Settings> {
-  const s = await chrome.storage.local.get({ apiKey: "", model: DEFAULT_MODEL });
-  return { apiKey: String(s.apiKey).trim(), model: String(s.model).trim() || DEFAULT_MODEL };
+  const s = await chrome.storage.local.get({ model: DEFAULT_MODEL });
+  return { model: isModelId(s.model) ? s.model : DEFAULT_MODEL };
 }
 
 export async function saveSettings(s: Settings): Promise<void> {
-  await chrome.storage.local.set({ apiKey: s.apiKey.trim(), model: s.model.trim() });
+  await chrome.storage.local.set({ model: s.model });
 }

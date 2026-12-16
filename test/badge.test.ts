@@ -13,21 +13,40 @@ test("badge shows fixed total, flags unknown admin and metered costs, tooltip qu
   const d = describeCosts({
     base: { pln: 3400, quote: "PRICE" },
     admin: { kind: "unknown" },
-    fixedExtras: [{ label: "Ryczałt", pln: 250, quote: "ryczałt 250 zł" }],
-    metered: [{ label: "Prąd", estimatePln: null, quote: "prąd wg liczników" }],
+    fixedExtras: [{ pln: 250, quote: "ryczałt 250 zł" }],
+    metered: true,
+    deposit: { pln: 6800, quote: "kaucja 6800 zł" },
+    unverified: [],
   });
   assert.equal(d.text, nb("3 650 zł") + " +? ⚡");
   assert.match(d.tooltip, /^\+\? czynsz administracyjny nie podany\n⚡ nie wliczono: media płatne wg zużycia\n/);
   assert.match(d.tooltip, /„ryczałt 250 zł”/);
   assert.match(d.tooltip, /Czynsz administracyjny: nie podano/);
+  assert.match(d.tooltip, /Kaucja \(jednorazowo\): 6\s800\szł \(„kaucja 6800 zł”\)$/);
+});
+
+test("amounts not found in the listing add +? and are named in the tooltip", () => {
+  const d = describeCosts({
+    base: { pln: 2000, quote: "PRICE" },
+    admin: { kind: "stated", amount: { pln: 500, quote: "" } },
+    fixedExtras: [],
+    metered: false,
+    deposit: null,
+    unverified: [150],
+  });
+  assert.equal(d.text, nb("2 500 zł") + " +?");
+  assert.match(d.tooltip, /^\+\? pominięto kwoty, których nie ma w ogłoszeniu: 150\szł\n/);
+  assert.match(d.tooltip, /Czynsz administracyjny: 500\szł\n/);
 });
 
 test("fully known costs show only the total", () => {
   const d = describeCosts({
     base: { pln: 2300, quote: "PRICE" },
-    admin: { kind: "none", quote: "bezczynszowe" },
+    admin: { kind: "none" },
     fixedExtras: [],
-    metered: [],
+    metered: false,
+    deposit: null,
+    unverified: [],
   });
   assert.equal(d.text, nb("2 300 zł"));
 });

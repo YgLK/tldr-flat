@@ -4,7 +4,7 @@ Fine-tunes small browser-ready models (0.35–1.7B) on the teacher-labeled OLX l
 
 ## Format
 
-- **Input (`user` message):** identical to `src/prompt.ts` (`TITLE`, `PRICE`, `FIELD czynsz (dodatkowo)`, `DESCRIPTION`), with `null` and integer formatting matching JS.
+- **Input (`user` message):** identical to `userMessage` in `src/student.ts` (`TITLE`, `PRICE`, `FIELD czynsz (dodatkowo)`, `DESCRIPTION`), with `null` and integer formatting matching JS.
 - **System prompt:** ~30 tokens instead of the 550-token + 2-shot untuned prompt, cutting WebGPU prefill time.
 - **Output (`assistant` JSON):**
   ```json

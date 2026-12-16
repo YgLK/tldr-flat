@@ -1,6 +1,6 @@
 # Fine-tuning a small model to read rental costs
 
-TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The extension ships with Claude Haiku through OpenRouter, which needs the user's API key. This document records the work to replace it with a small model that runs in the browser: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
+TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The proof of concept sent each listing to Claude Haiku through OpenRouter; the extension now runs a small fine-tuned model in the browser instead, with no API key and nothing leaving the machine. This document records how that model was made: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought.
 
 The labeling rules are in [extraction-spec.md](extraction-spec.md). Every number below was measured on the same 145 listings.
 
@@ -183,7 +183,7 @@ The bench first sent Qwen3's `enable_thinking: false` switch to every model. For
    - **LFM2.5 1.2B** if speed and download size matter most;
    - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence.
    - LFM's licence ([LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct/blob/main/LICENSE)) allows use, fine-tuning and redistribution, and commercial use only below $10M annual revenue (§5). A published fine-tune must ship the licence, mark the changed files and keep the notices (§4). The repository could then be "code under MIT, model under the LFM Open License", but not fully open source in the OSI sense. Not legal advice.
-2. Wire the chosen student into the extension, with the grounding check as a guard: an amount not found in the listing becomes `+?`.
+2. ~~Wire the student into the extension~~ Done: both students ship and the options page picks one (Qwen by default). An amount not found in the listing is left out of the total and shown as `+?`. On 12 test listings in the extension, Qwen got 9 totals right and LFM 10; the whole page took 12 s and 8 s from a cold start, model load included.
 3. Measure on a slower machine than the M4 Pro.
 
 ## Reproduce

@@ -1,7 +1,7 @@
 // Runs the shared simple extraction task (simple.mjs) on models served by a local Ollama, for models
 // WebLLM has no prebuilt build of (e.g. Bielik). Accuracy here carries over; speed does not (native Metal, not WebGPU).
 // Usage: ollama serve; node research/browser-bench/ollama.mjs <ollama-model>[,<ollama-model>]
-import { userMessage } from "../../src/prompt.ts";
+import { userMessage } from "./teacher-prompt.ts";
 import { SCHEMA, SHOTS, SIMPLE_LABELS, SIMPLE_SYSTEM, pickListings, scoreSimple } from "./simple.mjs";
 
 const models = process.argv[2].split(",");

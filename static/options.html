@@ -4,25 +4,24 @@
 <meta charset="utf-8">
 <title>TLDR Flat</title>
 <style>
-  body { font: 14px system-ui, sans-serif; max-width: 480px; margin: 2em auto; }
-  label { display: block; margin: 1em 0 .25em; font-weight: 600; }
-  input { width: 100%; padding: .4em; box-sizing: border-box; }
-  button { margin-top: 1em; padding: .4em 1em; }
+  body { font: 14px system-ui, sans-serif; max-width: 520px; margin: 2em auto; }
+  fieldset { border: 0; padding: 0; margin: 1em 0; }
+  legend { font-weight: 600; margin-bottom: .5em; }
+  label { display: block; margin: .4em 0; }
   #status { margin-left: .75em; color: #2a7; }
   p { color: #555; }
+  #gpu.bad { color: #a11; }
 </style>
 </head>
 <body>
 <h1>TLDR Flat</h1>
-<p>Treść ogłoszeń trafia do OpenRouter z Twoim kluczem. Nic więcej nie opuszcza przeglądarki.</p>
-<label for="key">Klucz API OpenRouter</label>
-<input id="key" type="password" autocomplete="off" placeholder="sk-or-...">
-<label for="model">Model</label>
-<input id="model" type="text">
-<button id="save">Zapisz</button><span id="status"></span>
-<h2>Wydatki</h2>
-<p id="spend"></p>
-<button id="reset">Wyzeruj</button>
+<p>Koszty wyciąga mały model działający w Twojej przeglądarce (WebGPU). Treść ogłoszeń nie opuszcza komputera.</p>
+<p id="gpu"></p>
+<fieldset id="models">
+  <legend>Model</legend>
+</fieldset>
+<p>Pierwsze ogłoszenie po uruchomieniu przeglądarki czeka kilka sekund na załadowanie modelu. Wyniki są zapamiętywane, więc każde ogłoszenie liczy się raz.</p>
+<span id="status"></span>
 <script src="options.js"></script>
 </body>
 </html>

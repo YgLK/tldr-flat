@@ -1,4 +1,5 @@
-import type { Listing } from "./domain.ts";
+// The API teacher's prompt (port of research/prompts.py). The extension runs the student: src/student.ts.
+export { userMessage } from "../../src/student.ts";
 
 export const SYSTEM_PROMPT = `You extract monthly rental costs from a Polish OLX flat listing. Return ONLY JSON:
 {"base_rent":{"pln":number,"quote":str},
@@ -23,6 +24,3 @@ Rules:
 - Count each cost once. Listings often repeat the same charge in two places or in a translated section.
 - Exclude one-time costs (kaucja, prowizja). Do NOT add anything up.`;
 
-export function userMessage(l: Listing): string {
-  return `TITLE: ${l.title}\nPRICE: ${l.price} zł\nFIELD czynsz (dodatkowo): ${l.rentField}\nDESCRIPTION:\n${l.description}`;
-}

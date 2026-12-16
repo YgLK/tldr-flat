@@ -9,13 +9,15 @@ This document defines every fact TLDR Flat shows about a listing, who produces i
 | `rent` | Base rent paid to the owner (odstępne, czynsz najmu, cena najmu) | Model | Yes |
 | `admin_status` | `stated`, `none`, or `unknown` | Model | Decides whether `admin` counts |
 | `admin` | Admin fee in zł (czynsz administracyjny, opłaty administracyjne, czynsz do spółdzielni) | Model | Yes, when `admin_status` is `stated` |
-| `extras` | Other fixed, mandatory monthly payments, as `[{label, pln}]` | Model | Yes |
+| `extras` | Other fixed, mandatory monthly payments, as a list of amounts | Model | Yes |
 | `metered` | The listing says some costs are paid by usage | Model | No. Shown as `⚡` |
-| `deposit` | Kaucja in zł, one-time and refundable | Model (planned, see [Status](#status)) | No. Shown in the tooltip |
+| `deposit` | Kaucja in zł, one-time and refundable | Model | No. Shown in the tooltip |
 | Lease length | Minimum lease in months, or "long-term" | Rule: `src/lease.ts` | No. Shown in the tooltip |
 | `price`, `rentField`, coordinates | OLX's own structured data | OLX page state: `src/olx-state.ts` | `price` is the fallback for `rent` |
 
 The monthly total is `rent + (admin if stated) + sum(extras)`. The code computes it in `monthlyTotal` (`src/costs.ts`). The model never adds numbers.
+
+Every amount the model returns must appear in the listing (`amountInText` in `src/student.ts`, the same check as the "grounded" score). One that does not is left out of the total and shown as `+?`; a rent that is not in the text falls back to the price.
 
 The badge shows the total with these flags:
 
@@ -24,6 +26,7 @@ The badge shows the total with these flags:
 | `3 700 zł` | Admin fee known, no usage-based costs |
 | `3 700 zł ⚡` | `metered` is true: some utilities are paid by usage and are **not** in the 3 700. Which ones varies: a listing may include water in the admin fee and bill only electricity. Tooltip: "⚡ nie wliczono: media płatne wg zużycia". Utilities the listing puts in a fixed fee (admin, zaliczka, ryczałt) are in the total |
 | `3 700 zł +?` | `admin_status` is `unknown`: the admin fee is **not** in the 3 700 |
+| `3 700 zł +?` | The model gave an amount the listing does not contain; it is **not** in the 3 700 and the tooltip names it |
 | `3 700 zł +? ⚡` | Both |
 
 ## Labeling rules
@@ -121,12 +124,11 @@ Code, not the model, reads these facts, because listings phrase them in a few fi
 
 | Step | Who | Output | Sees the test set |
 |---|---|---|---|
-| Extension today | Haiku 5.5 through OpenRouter, with the user's key | Itemized costs with verbatim quotes | No |
 | Test-set drafts | DeepSeek V4.1 Flash | Draft labels on the labeling page | Yes, drafts only |
 | Test-set second opinion | Sonnet 5.5 subagents | Disagreement flags and deposits | Yes, flags only |
 | Test-set labels | A human, on the labeling page | `testset_labels.json`, the answer key | Yes |
 | Training labels | The teacher, chosen by its score on the test set | Labels for about 5 000 listings | No |
-| Student | A fine-tuned 0.35–2B model | The short answer in the browser | No |
+| Student | Qwen3 1.7B or LFM2.5 1.2B, fine-tuned with LoRA ([results](fine-tuning-results.md)) | The short answer, in the browser on WebGPU | No |
 
 Training labels go through a filter before training. The filter drops an answer when a number it reports does not appear in the listing text.
 
@@ -135,22 +137,21 @@ Training labels go through a filter before training. The filter drops an answer 
 Update all of these when a rule changes:
 
 - `docs/extraction-spec.md`: this document, the source of truth.
-- `src/prompt.ts`: the prompt the extension sends to OpenRouter.
-- `src/costs.ts`: answer parsing, quote checks, and `monthlyTotal`.
-- `research/prompts.py`: the full prompt for evals and drafts.
+- The training labels (`research/data/train/TASK.md`) and a retrained student: the extension's model learned the rules from them; its prompt (`src/student.ts`) is one sentence and must not change.
+- `src/student.ts`: answer parsing and the grounding check; `src/costs.ts`: `monthlyTotal`.
+- `research/prompts.py` and its port `research/browser-bench/teacher-prompt.ts`: the full teacher prompt for evals and drafts.
 - `research/browser-bench/simple.mjs`: the short-answer prompt, examples, and schema.
 - `research/label_template.html`: the hints on the labeling page.
 - `src/lease.ts`: the lease-length rule.
 
-The extension caches each answer under a hash of the listing text, price, fee field, model, and `SYSTEM_PROMPT` (`src/cache.ts`). A changed prompt re-extracts each listing once, the next time it is shown.
+The extension caches each answer under a hash of the listing text, price, fee field, model with its revision, and prompt (`src/cache.ts`). New weights (bump `revision` in `src/student.ts`) re-extract each listing once, the next time it is shown.
 
 ## Status
 
 | Item | State |
 |---|---|
-| `rent`, `admin`, `extras`, `metered` in the extension | Shipped (Haiku through OpenRouter) |
-| `deposit` | On the labeling page. Not yet in the extension prompt, the short-answer schema, or the scorer. |
+| `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped: the fine-tuned student runs in the browser |
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
-| Student model | Not trained |
+| Student model | Trained and shipped; the default (Qwen or LFM) is not settled |
 | Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |

@@ -15,5 +15,8 @@
     "esbuild": "^0.28.2",
     "playwright-core": "^1.66.0",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@mlc-ai/web-llm": "^0.2.89"
   }
 }

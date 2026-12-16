@@ -1,10 +1,7 @@
-/** quote is verbatim listing text, or the sentinels "FIELD" / "PRICE". */
+/** quote is a snippet of the listing text around the amount, a sentinel ("FIELD" / "PRICE"), or "" when none was found. */
 export type Amount = { pln: number; quote: string };
 
-export type Fee =
-  | { kind: "stated"; amount: Amount }
-  | { kind: "none"; quote: string }
-  | { kind: "unknown" };
+export type Fee = { kind: "stated"; amount: Amount } | { kind: "none" } | { kind: "unknown" };
 
 export type Listing = {
   id: string;
@@ -22,8 +19,13 @@ export type Listing = {
 export type Costs = {
   base: Amount;
   admin: Fee;
-  fixedExtras: (Amount & { label: string })[];
-  metered: { label: string; estimatePln: number | null; quote: string }[];
+  fixedExtras: Amount[];
+  /** Some utilities are billed by usage on top of the fixed total. */
+  metered: boolean;
+  /** One-time; never part of the monthly total. */
+  deposit: Amount | null;
+  /** Amounts the model gave that the listing text does not contain. Left out of the total. */
+  unverified: number[];
 };
 
 export const FIELD_QUOTE = "FIELD";

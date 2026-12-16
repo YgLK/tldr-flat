@@ -3,8 +3,8 @@
 // The model download (~0.5–1.5 GB) is cached in research/data/bench-profile between runs.
 import { writeFileSync } from "node:fs";
 import { runInBrowser } from "./launch.mjs";
-import { SYSTEM_PROMPT, userMessage } from "../../src/prompt.ts";
-import { parseCosts, parseModelJson, monthlyTotal } from "../../src/costs.ts";
+import { SYSTEM_PROMPT, userMessage } from "./teacher-prompt.ts";
+import { parseCosts, parseModelJson, monthlyTotal } from "./teacher-costs.ts";
 import { SCHEMA, SHOTS, SIMPLE_LABELS, SIMPLE_SYSTEM, pickListings, scoreSimple } from "./simple.mjs";
 
 const data = new URL("../data/", import.meta.url).pathname;
