@@ -17,6 +17,13 @@ Reading is 55% of the time for LFM and 52% for Qwen; writing is the rest. Everyt
 
 ![Time per listing, prompt reading speed and answer writing speed against prompt length](img/latency_vs_prompt.png)
 
+What each panel shows:
+
+- **Time per listing.** Both models' points fall on straight lines (R² 0.97 for LFM, 0.99 for Qwen), so a listing's length predicts its time. Qwen's line is 2.2× steeper: 1.15 ms per prompt token against 0.52. The gap therefore grows with length, from about 1.4× on the shortest listings to about 2× on the longest.
+- **Prompt reading speed.** LFM reads at about 2 000–2 100 tokens/s at every length (3% slower on long listings than on short ones). Qwen starts at about 1 350 tokens/s and falls to about 1 120 on long listings (17% slower). At the median LFM reads 1.6× faster.
+- **Answer writing speed.** Both slow down as the listing grows, Qwen much more: LFM from 111 to 98 tokens/s (−12%), Qwen from 73 to 46 (−37%). The gap grows from 1.5× to 2.1×. The cause is the attention cache each answer token rereads ([below](#3-attention-in-6-layers-instead-of-28)).
+- **The two low points near 520 tokens** in the reading panel are the same listing in both runs: the first one each model processed, so they are warm-up, not the listing.
+
 A least-squares fit over the 145 listings:
 
 | | Time per listing | Fit (R²) |
