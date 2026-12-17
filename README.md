@@ -1,7 +1,8 @@
 # TLDR Flat
 
-**The real monthly cost of every OLX rental — computed locally in your browser.**  
-<sub>Chrome MV3 · Local WebGPU model · No API key, no server · <a href="README_pl.md">Po polsku</a></sub>
+### The real monthly cost of every OLX rental — computed locally in your browser.
+
+Chrome MV3 · Local WebGPU model · No API key, no server · [Po polsku](README_pl.md)
 
 > OLX says 2 400 zł. The description says +600 zł czynsz and +50 zł internet. TLDR Flat says **3 050 zł**.
 

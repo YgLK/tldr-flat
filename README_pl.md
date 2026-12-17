@@ -1,7 +1,8 @@
 # TLDR Flat
 
-**Prawdziwy miesięczny koszt każdego mieszkania na wynajem z OLX — liczony lokalnie w przeglądarce.**  
-<sub>Chrome MV3 · Lokalny model WebGPU · Bez klucza API i serwera · <a href="README.md">English</a></sub>
+### Prawdziwy miesięczny koszt mieszkania na wynajem z OLX — liczony lokalnie w przeglądarce.
+
+Chrome MV3 · Lokalny model WebGPU · Bez klucza API i serwera · [English](README.md)
 
 > OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje **3 050 zł**.
 
