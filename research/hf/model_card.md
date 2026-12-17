@@ -71,7 +71,7 @@ Answer (one line; shown formatted here):
 | `rent` | Monthly rent in zł |
 | `admin_status` | `stated`: the admin fee (czynsz) is given. `none`: there is none. `unknown`: the listing does not say |
 | `admin` | The admin fee in zł, 0 unless `stated` |
-| `extras` | Other fixed monthly costs in zł (parking, internet, ...), listed separately |
+| `extras` | Other fixed monthly costs in zł (parking, internet, ...): amounts only, no names. Find each one in the listing text to see what it is |
 | `metered` | `true` when usage-billed utilities (electricity, gas, water) come on top |
 | `deposit` | The deposit in zł, `null` if not given |
 
