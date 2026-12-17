@@ -1,6 +1,6 @@
 # TLDR Flat
 
-### Prawdziwy miesięczny koszt mieszkania na wynajem z OLX — liczony lokalnie w przeglądarce.
+### Prawdziwy miesięczny koszt mieszkania na wynajem z OLX, liczony lokalnie w przeglądarce.
 
 Chrome MV3 · Lokalny model WebGPU · Bez klucza API i serwera · [English](README.md)
 
@@ -27,15 +27,15 @@ Pole „Czynsz (dodatkowo)” na OLX często jest puste albo ma wpisaną atrapę
 
 Wymaga Chrome 124+ z WebGPU.
 
-1. **Wyeksportuj wagi modelu.** Nie ma ich w repozytorium — wygeneruj `research/data/export/<model>-deepseek-q4f16_1-MLC` skryptem `research/train/export_webllm.py` (zob. [README treningu](research/train/README.md)).
-2. **Zbuduj rozszerzenie** (kopiuje wagi i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu):
+1. Wyeksportuj wagi modelu (nie ma ich w repozytorium): wygeneruj `research/data/export/<model>-deepseek-q4f16_1-MLC` skryptem `research/train/export_webllm.py` (zob. [README treningu](research/train/README.md)).
+2. Zbuduj rozszerzenie (kopiuje wagi i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu):
    ```sh
    npm install
    npm run build
    ```
-3. **Załaduj w Chrome:** otwórz `chrome://extensions`, włącz **Tryb dewelopera**, wybierz **Załaduj rozpakowane** i wskaż folder `dist/`.
-4. **Wejdź na OLX:** otwórz wyszukiwanie mieszkań na wynajem pod `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (inne strony, w tym sprzedaż i ogólna strona mieszkań, zostają bez zmian).
-5. **Wybierz model (opcjonalnie):** na stronie opcji rozszerzenia możesz przełączyć między **LFM2.5 1.2B** (domyślny, ok. 0,6 s/ogłoszenie, lżejszy) a **Qwen3 1.7B** (odrobinę dokładniejszy, ok. 1 s/ogłoszenie).
+3. Otwórz `chrome://extensions`, włącz Tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`.
+4. Otwórz wyszukiwanie mieszkań na wynajem pod `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (sprzedaż i ogólna strona mieszkań zostają bez zmian).
+5. Opcjonalnie na stronie opcji rozszerzenia wybierz model: LFM2.5 1.2B (domyślny, ok. 0,6 s/ogłoszenie, lżejszy) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s/ogłoszenie).
 
 ## Prywatność
 
@@ -70,8 +70,8 @@ npm run typecheck
 
 *(Po angielsku)*
 
-- [Specyfikacja ekstrakcji](docs/extraction-spec.md) — pola, zasady etykietowania i podział ról między kodem a modelem
-- [Wyniki dotrenowania](docs/fine-tuning-results.md) — wybór nauczyciela, trening LoRA, dokładność i szybkość
-- [Dziennik decyzji](docs/decisions.md) — jak projekt ewoluował i dlaczego podjęto poszczególne wybory
-- [Stany znaczków](docs/badge.md) — przykłady każdego stanu znaczka i dymka
-- [Badania i ewaluacja](research/README.md) — skrypty i dowody, że ekstrakcja działa
+- [Specyfikacja ekstrakcji](docs/extraction-spec.md): pola, zasady etykietowania i podział ról między kodem a modelem
+- [Wyniki dotrenowania](docs/fine-tuning-results.md): wybór nauczyciela, trening LoRA, dokładność i szybkość
+- [Dziennik decyzji](docs/decisions.md): jak projekt ewoluował i dlaczego podjęto poszczególne wybory
+- [Stany znaczków](docs/badge.md): przykłady każdego stanu znaczka i dymka
+- [Badania i ewaluacja](research/README.md): skrypty i dowody, że ekstrakcja działa

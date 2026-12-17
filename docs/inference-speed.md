@@ -22,7 +22,7 @@ What each panel shows:
 - **Time per listing.** Both models' points fall on straight lines (R² 0.97 for LFM, 0.99 for Qwen), so a listing's length predicts its time. Qwen's line is 2.2× steeper: 1.15 ms per prompt token against 0.52. The gap therefore grows with length, from about 1.4× on the shortest listings to about 2× on the longest.
 - **Prompt reading speed.** LFM reads at about 2 000–2 100 tokens/s at every length (3% slower on long listings than on short ones). Qwen starts at about 1 350 tokens/s and falls to about 1 120 on long listings (17% slower). At the median LFM reads 1.6× faster.
 - **Answer writing speed.** Both slow down as the listing grows, Qwen much more: LFM from 111 to 98 tokens/s (−12%), Qwen from 73 to 46 (−37%). The gap grows from 1.5× to 2.1×. The cause is the attention cache each answer token rereads ([below](#3-attention-in-6-layers-instead-of-28)).
-- **The two low points near 520 tokens** in the reading panel are the same listing in both runs: the first one each model processed, so they are warm-up, not the listing.
+- The two low points near 520 tokens in the reading panel are the first listing each model processed (warm-up).
 
 A least-squares fit over the 145 listings:
 
@@ -53,7 +53,7 @@ Feeding those lengths into the formula gives the measured latency percentiles:
 | Qwen, formula | 1 076 ms | 2 015 ms | 2 489 ms |
 | Qwen, measured | 1 067 ms | 1 957 ms | 2 597 ms |
 
-The p95 and p99 are not the model misbehaving: they are the 5% and 1% longest listings. A test set with longer listings would have higher percentiles with the same model. That is why the throughput below describes the model better than the latency percentiles do.
+The p95 and p99 reflect the 5% and 1% longest listings. A test set with longer listings would have higher percentiles with the same model, so the throughput below describes the model better than the latency percentiles do.
 
 ## Throughput
 
@@ -75,7 +75,7 @@ By listing length (medians):
 | 1 300 and over | 10–11 | 2 031 tok/s | 98 tok/s | 1 139 ms | 1 123 tok/s | 46 tok/s | 2 211 ms |
 | Change, short to long | | −3% | −12% | | −17% | −37% | |
 
-From short to long listings, LFM loses 3% of its reading speed and 12% of its writing speed; Qwen loses 17% and 37%. The gap between the models therefore widens on exactly the listings that set the tail.
+From short to long listings, LFM loses 3% of its reading speed and 12% of its writing speed; Qwen loses 17% and 37%. So the gap widens on the longest listings.
 
 ## Why LFM is faster
 
@@ -91,7 +91,7 @@ Both models have the same width (hidden size 2 048), so the difference comes fro
 
 ### 1. Writing: fewer bytes to read per token
 
-Writing one token means reading every weight once, the output layer included, and doing little arithmetic with each. It is limited by memory bandwidth, not compute. Weights read per token times tokens per second gives the bandwidth each model achieves:
+Writing one token means reading every weight once, the output layer included, and doing little arithmetic with each, so it is memory-bandwidth bound. Weights read per token times tokens per second gives the bandwidth each model achieves:
 
 - LFM: 659 MB × 108 tok/s ≈ 71 GB/s
 - Qwen: 968 MB × 65 tok/s ≈ 63 GB/s
@@ -113,5 +113,5 @@ An attention layer compares each token with every token before it and keeps a ca
 ### What this means
 
 - On a typical listing LFM is 1.7× faster; on the longest it is about 1.9× faster, because Qwen's tail grows faster.
-- On a slower GPU with less memory bandwidth both slow down. Writing, which is about half the time, should slow roughly with bandwidth. LFM's advantage should hold, since it comes from reading fewer bytes and doing less arithmetic, not from anything specific to the M4 Pro. Not yet measured.
+- On a slower GPU with less memory bandwidth both slow down. Writing, which is about half the time, should slow roughly with bandwidth. LFM's advantage should hold, since it comes from reading fewer bytes and doing less arithmetic rather than M4 Pro specifics (not yet measured on other hardware).
 - Shorter prompts help both models in direct proportion: cutting a repeated English section of 300 tokens would save about 160 ms with LFM and 350 ms with Qwen per listing ([decisions.md, Not done](decisions.md#not-done-yet)).

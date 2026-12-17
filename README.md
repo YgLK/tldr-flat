@@ -1,6 +1,6 @@
 # TLDR Flat
 
-### The real monthly cost of every OLX rental — computed locally in your browser.
+### The real monthly cost of every OLX rental, computed locally in your browser.
 
 Chrome MV3 · Local WebGPU model · No API key, no server · [Po polsku](README_pl.md)
 
@@ -27,15 +27,15 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder w
 
 Requires Chrome 124+ with WebGPU. The extension's UI is in Polish.
 
-1. **Export the model weights.** They are not committed to the repo — generate `research/data/export/<model>-deepseek-q4f16_1-MLC` with `research/train/export_webllm.py` (see the [training README](research/train/README.md)).
-2. **Build the extension** (copies the exported weights and downloads WebLLM's compiled library once per model):
+1. Export the model weights (they are not in the repo): generate `research/data/export/<model>-deepseek-q4f16_1-MLC` with `research/train/export_webllm.py` (see the [training README](research/train/README.md)).
+2. Build the extension (copies the weights and downloads WebLLM's compiled library once per model):
    ```sh
    npm install
    npm run build
    ```
-3. **Load in Chrome:** open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `dist/`.
-4. **Browse OLX rentals:** visit `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (other pages, including flats for sale and mixed search pages, are left alone).
-5. **Choose a model (optional):** open the extension's options page to switch between **LFM2.5 1.2B** (default, ~0.6 s/listing, lighter) and **Qwen3 1.7B** (slightly more accurate, ~1 s/listing).
+3. Open `chrome://extensions`, enable Developer mode, click "Load unpacked", and select `dist/`.
+4. Open an OLX flat rental search under `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (sales and mixed pages are left alone).
+5. Optional: pick the model on the options page: LFM2.5 1.2B (default, ~0.6 s/listing, lighter) or Qwen3 1.7B (slightly more accurate, ~1 s/listing).
 
 ## Privacy
 
@@ -68,8 +68,8 @@ npm run typecheck
 
 ## Docs
 
-- [Extraction spec](docs/extraction-spec.md) — fields, labeling rules, and what code vs. the model extracts
-- [Fine-tuning results](docs/fine-tuning-results.md) — teacher choice, LoRA training, accuracy, and speed
-- [Decision log](docs/decisions.md) — step-by-step history and why each choice was made
-- [Badge states](docs/badge.md) — examples of every badge and tooltip state
-- [Research & eval](research/README.md) — scripts and evidence that extraction works
+- [Extraction spec](docs/extraction-spec.md): fields, labeling rules, and what code vs. the model extracts
+- [Fine-tuning results](docs/fine-tuning-results.md): teacher choice, LoRA training, accuracy, and speed
+- [Decision log](docs/decisions.md): step-by-step history and why each choice was made
+- [Badge states](docs/badge.md): examples of every badge and tooltip state
+- [Research & eval](research/README.md): scripts and evidence that extraction works

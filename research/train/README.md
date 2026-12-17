@@ -64,17 +64,17 @@ python3 research/train/train_lora.py \
 ```
 
 Useful flags:
-- `--qlora --batch-size 2 --grad-accum 8` — 4-bit NF4 base weights for 16 GB GPUs (reloads in fp16 to merge cleanly)
-- `--resume` — resume from the latest checkpoint in `<output-dir>/checkpoints/`
-- `--dry-run` — inspect resolved config and dataset stats without a GPU
+- `--qlora --batch-size 2 --grad-accum 8`: 4-bit NF4 base weights for 16 GB GPUs (reloads in fp16 before merging)
+- `--resume`: resume from the latest checkpoint in `<output-dir>/checkpoints/`
+- `--dry-run`: inspect resolved config and dataset stats without a GPU
 - Presets: `lfm2.5-1.2b`, `lfm2.5-350m`, `qwen3-1.7b`, `qwen3-0.6b`, `bielik-1.5b` (or any Hugging Face model ID; gated models require `HF_TOKEN`)
 
 Each run writes to `research/data/runs/<run>/`:
-- `checkpoints/` — intermediate checkpoints (resumable)
-- `adapter/` — best LoRA weights + tokenizer
-- `merged/` — merged weights (skipped with `--no-merge`)
-- `run_config.json` — base model ID and training hyperparameters
-- `test_report.json` & `test_preds.jsonl` — exact total, whole-badge, per-field, and grounding scores on the 145 test listings
+- `checkpoints/`: intermediate checkpoints (resumable)
+- `adapter/`: best LoRA weights + tokenizer
+- `merged/`: merged weights (skipped with `--no-merge`)
+- `run_config.json`: base model ID and training hyperparameters
+- `test_report.json` & `test_preds.jsonl`: exact total, whole-badge, per-field, and grounding scores on the 145 test listings
 
 ## 3. Export & evaluate in the browser (WebLLM)
 
@@ -85,7 +85,7 @@ Each run writes to `research/data/runs/<run>/`:
      python research/train/export_webllm.py qwen3-1.7b-deepseek   # base read from run_config.json
    ```
 
-   `mlc_quantize.py` writes the weights directly in the layout expected by WebLLM's prebuilt model library for that base architecture. `--check N` compares `N` prebuilt shards byte for byte (run on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux nightlies crash compiling the quantize kernel, and it has no LFM2 support.
+   `mlc_quantize.py` writes the weights in the layout of WebLLM's prebuilt model for that base architecture. `--check N` compares `N` prebuilt shards byte for byte (run on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux nightlies crash compiling the quantize kernel, and it has no LFM2 support.
 
 2. Benchmark in Chrome on WebGPU over the 145 test listings and score the predictions:
 

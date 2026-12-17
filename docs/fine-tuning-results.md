@@ -69,7 +69,7 @@ This section and the ones after it, up to [Retraining on DeepSeek's labels](#ret
 - 5 000 sampled with a fixed seed, in 100 batches of 50, labeled by Sonnet from the spec (`research/make_train_batches.py`, `research/data/train/TASK.md`).
 - `research/check_train_labels.py` requires every amount to appear in the listing and every quote to be verbatim. 4 listings failed and 39 were marked ambiguous; all of these were dropped.
 - Final split: **4 712 train, 245 validation, 145 test**.
-- The student learns a compact answer, `{"rent","admin_status","admin","extras":[...],"metered","deposit"}`, from a one-sentence prompt. The rules live in the weights, not in the prompt.
+- The student learns a compact answer, `{"rent","admin_status","admin","extras":[...],"metered","deposit"}`, from a one-sentence prompt, with the rules encoded in the weights.
 
 ## Training
 
@@ -159,7 +159,7 @@ Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in 
   - Qwen keeps its 90.3% whole badge, and its total drops from 95.2% to 91.7%.
   - LFM matches its bf16 result exactly (87.6% on the Mac, 88.3% on Colab).
 - **LFM is 1.7× faster and 1/3 smaller.** A page of 40 listings takes about 25 s with LFM and 43 s with Qwen, one listing at a time.
-- **The accuracy gap is 4 listings of 145**, within the test's uncertainty. The speed gap is not.
+- The 4-listing accuracy gap (out of 145) is within the test's uncertainty, whereas the 1.7× speed gap is clear.
 
 ### In the extension
 
@@ -172,7 +172,7 @@ The same 145 listings on one OLX search page served from a file, through the bui
 
 - First badge is from opening the page, with the model loaded from the extension's own files in a fresh profile.
 - The times match the bench above within 2% at every percentile (20 ms up to p95, at most 39 ms at p99 and the max): the smaller prompt chunks cost nothing. Repeated runs move each figure by a few tens of milliseconds.
-- p99 is about 2.1× the median for LFM and 2.4× for Qwen. The slow tail is the longest listings, not the model stalling: see [inference-speed.md](inference-speed.md).
+- p99 is about 2.1× the median for LFM and 2.4× for Qwen. The slow tail comes from the longest listings: see [inference-speed.md](inference-speed.md).
 - A real page has about 40 listings: about 26 s with LFM and 45 s with Qwen until the last badge.
 - Accuracy is the bench's: Qwen gives the same answers, and LFM differs on one listing (which it now gets right), a rounding effect of the smaller chunks.
 - The first run of this test found a startup race: listings that arrived while the offscreen page was still loading got an error badge (6 to 73 of them per page, depending on timing). Fixed by having every listing wait on the same page creation; 0 errors in every run since.
@@ -188,23 +188,25 @@ The released `mlc_llm convert_weight` was not usable here:
 - groups of 32 weights, scale = max|w| / 7, 4-bit values packed eight to a uint32;
 - the tensor layout (names, shards, offsets), `mlc-chat-config.json` and the tokenizer are copied from the prebuilt WebLLM model of the same base, so the browser runs the model library WebLLM already ships.
 
-On the untrained base models, it reproduces the prebuilt files **byte for byte**: 4 Qwen shards and 6 LFM shards checked, covering every tensor type. The two prebuilt files were made by different MLC builds whose float16 arithmetic differs in the last bit:
+On the untrained base models, it reproduces the prebuilt files **byte for byte**: 4 Qwen shards and 6 LFM shards checked, covering every tensor type. The two prebuilt files were made by different MLC builds whose float16 arithmetic differs in the last bit (the script handles both):
 - Qwen: scale × float16(1/7), round half up;
 - LFM: scale ÷ 7, round half to even.
 
-The script supports both.
-
 ### One pitfall
 
-The bench first sent Qwen3's `enable_thinking: false` switch to every model. For LFM it put an empty `<think></think>` block in front of the answer, which LFM never saw in training. 12 of 145 answers then came out as `key:value` lines instead of JSON (80.0% whole badge). Sending the switch only to Qwen fixed it. Each student must get exactly the chat format it was trained on.
+The bench first sent Qwen3's `enable_thinking: false` switch to every model. For LFM it put an empty `<think></think>` block in front of the answer, which LFM never saw in training. 12 of 145 answers then came out as `key:value` lines instead of JSON (80.0% whole badge). Sending the switch only to Qwen fixed it.
 
 ## Retraining on DeepSeek's labels
 
 Anthropic's Usage Policy forbids using Claude's output to train an AI model without permission ("model distillation"). The students above learned from Sonnet's labels, so their weights cannot be published or shipped. The fix was a teacher whose licence allows it, then the same pipeline again.
 
-**Teacher.** DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1214` on OpenRouter, MIT licence) labeled the 145 test listings blind, with the whole spec as its system prompt (`research/teacher_candidates.py`): 98.6% totals, 96.6% whole badges, 100% deposits, for $0.05. That met the bar, so the other permissively licensed candidates were not run. Requests went only to third-party hosts, not to the model maker's own API.
+### Teacher
 
-**Labels.** The same 5 000 listings in the same 100 batches (`research/label_train.py`): $1.55 on OpenRouter, no failed requests.
+DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1214` on OpenRouter, MIT licence) labeled the 145 test listings blind, with the whole spec as its system prompt (`research/teacher_candidates.py`): 98.6% totals, 96.6% whole badges, 100% deposits, for $0.05. That met the bar, so the other permissively licensed candidates were not run. Requests went only to third-party hosts, not to the model maker's own API.
+
+### Labels
+
+The same 5 000 listings in the same 100 batches (`research/label_train.py`): $1.55 on OpenRouter, no failed requests.
 
 | | Sonnet | DeepSeek |
 |---|---|---|
@@ -214,14 +216,18 @@ Anthropic's Usage Policy forbids using Claude's output to train an AI model with
 
 The two teachers give the same whole badge on 95.4% of the training listings. The test set is the same file, byte for byte.
 
-**Training.** Same settings as [Training](#training), on a Colab L4 (`research/train/colab_train_deepseek.ipynb`, 885 steps).
+### Training
+
+Same settings as [Training](#training), on a Colab L4 (`research/train/colab_train_deepseek.ipynb`, 885 steps).
 
 ![Train and validation loss, DeepSeek labels](img/loss_curves_deepseek.png)
 
 - The best checkpoints are Qwen at epoch 3 (0.0121) and LFM at epoch 2 (0.0189). LFM's validation loss creeps up in epoch 3; the best-checkpoint rule keeps epoch 2.
 - The losses are higher than with Sonnet's labels (0.0078 and 0.0153), but they are measured on different validation labels, so they do not compare directly. Slightly less consistent labels would explain it.
 
-**Results.** The same 145 listings at every stage. The extension rows were measured one after the other on the same machine with the same harness.
+### Results
+
+The same 145 listings at every stage. The extension rows were measured one after the other on the same machine with the same harness.
 
 | Student | Labels | bf16 (Colab): total / badge | 4-bit bench: total / badge | Extension: total / badge | Extension p50 / p95 / p99 |
 |---|---|---|---|---|---|
@@ -230,10 +236,10 @@ The two teachers give the same whole badge on 95.4% of the training listings. Th
 | LFM2.5 1.2B | Sonnet | 91.0% / 88.3% | 91.7% / **87.6%** | 91.7% / **88.3%** | 624 / 1 045 / 1 288 ms |
 | | **DeepSeek** | **92.4%** / 86.9% | 91.7% / 86.9% | 91.7% / 87.6% | 631 / 1 043 / 1 279 ms |
 
-- **A tie.** Every pair is within 1.4 points, 2 listings, against an uncertainty of about ±5 points. A teacher 1.5 points worse on whole badges did not make a measurably worse student.
-- **Mostly the same listings are wrong.** LFM: 13 badge errors are shared; the DeepSeek-trained student fixes 5 and makes 6 new ones, 3 of them `⚡` where the label has none. Qwen: 10 shared, 4 fixed, 5 new.
-- **Qwen's bench and extension differ by one listing** because of the invalid answer: Qwen wrote `"metered":0`. The scorer rejects it; the extension reads anything but `true` as no `⚡`, and the badge is right.
-- **Speed is unchanged**: same architecture, same prompt length. 0 error badges in the extension.
+- Every pair is within 1.4 points (2 listings), against an uncertainty of about ±5 points. A teacher 1.5 points worse on whole badges did not produce a measurably worse student.
+- Most wrong listings are the same ones. LFM: 13 badge errors are shared; the DeepSeek-trained student fixes 5 and makes 6 new ones, 3 of them `⚡` where the label has none. Qwen: 10 shared, 4 fixed, 5 new.
+- Qwen's bench and extension differ by one listing because Qwen once wrote `"metered":0`. The scorer rejects it; the extension reads anything other than `true` as no `⚡`, so the badge comes out right.
+- Speed is unchanged (same architecture, same prompt length), with 0 error badges in the extension.
 
 The extension now ships the DeepSeek-trained weights (`research/data/export/<id>-deepseek-q4f16_1-MLC`) under the cache revision `lora-2-deepseek`, so answers cached from the Sonnet-trained weights are not reused.
 

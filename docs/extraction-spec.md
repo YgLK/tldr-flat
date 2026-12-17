@@ -110,7 +110,7 @@ Decide each before the teacher labels the training data, then move it to [Labeli
 
 ## Rule-based facts
 
-Code, not the model, reads these facts, because listings phrase them in a few fixed ways.
+Regex rules extract these facts because listings phrase them in a few fixed ways.
 
 | Fact | Rule | Coverage on 579 listings |
 |---|---|---|
@@ -154,4 +154,4 @@ The extension caches each answer under a hash of the listing text, price, fee fi
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
 | Student model | Trained and shipped; LFM2.5 1.2B by default, Qwen3 1.7B selectable |
-| Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |
+| Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English, 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |

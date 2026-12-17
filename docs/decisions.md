@@ -28,7 +28,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 ### 2. The model reads, the code adds
 
 - **Context:** OLX's "Czynsz (dodatkowo)" field is missing or a 0/1 zł placeholder on about a quarter of listings, while the description states the real fees.
-- **Decision:** the model only reports the parts (rent, admin fee and its status, fixed extras, whether utilities are billed by usage, deposit). `monthlyTotal` in `src/costs.ts` adds them. What the listing does not say is shown, not guessed: `+?` for an unknown admin fee, `⚡` for usage-billed utilities that are not in the total.
+- **Decision:** the model only reports the parts (rent, admin fee and its status, fixed extras, whether utilities are billed by usage, deposit). `monthlyTotal` in `src/costs.ts` adds them. Missing fees are flagged instead of guessed: `+?` for an unknown admin fee, `⚡` for usage-billed utilities that are not in the total.
 - **Why:** small models add badly, and a total the user cannot check is worthless. Flags keep the badge honest.
 - **Also:** the budget bar sorts with CSS `order` instead of moving OLX's React nodes, and a total only ever grows (price + field first, then the model's answer), so a flat over the limit never comes back under it.
 
@@ -82,7 +82,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 
 ### 10. A compact answer from a one-sentence prompt
 
-- **Decision:** the student returns `{"rent","admin_status","admin","extras":[...],"metered","deposit"}` and gets a one-sentence system prompt (`STUDENT_SYSTEM` in `src/student.ts`). It never changes: the rules live in the weights.
+- **Decision:** the student returns `{"rent","admin_status","admin","extras":[...],"metered","deposit"}` and gets a one-sentence system prompt (`STUDENT_SYSTEM` in `src/student.ts`). The rules are learned into the weights, so the prompt stays fixed.
 - **Why:** in the browser, reading the prompt is most of the time. The long rules prompt with examples is 1 379 tokens against 540 for the short one, and took 730 ms against 293 ms to first token on the Mac. Quotes would make the answer several times longer to write.
 - **Cost:** no quotes to show, so the tooltip shows a snippet of the listing around each amount instead.
 
@@ -113,7 +113,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 
 ### 15. Rename to TLDR Flat
 
-- **Why:** shorter and says what it does: the monthly cost of a flat in one line. The repository is `YgLK/tldr-flat`; the main README is in English, with a Polish one beside it.
+- **Why:** shorter and states what it does (the monthly cost of a flat in one line). The repository is `YgLK/tldr-flat`; the main README is in English, with a Polish one beside it.
 - **Cost:** the IndexedDB name changed, so cached answers from before were dropped once.
 
 ### 16. Weights ship inside the extension
