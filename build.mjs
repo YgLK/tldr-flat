@@ -29,12 +29,16 @@ const EXPORT = "research/data/export";
 for (const [id, m] of Object.entries(MODELS)) {
   const src = `${EXPORT}/${id}-deepseek-q4f16_1-MLC`;
   if (!existsSync(src)) {
-    console.warn(`! ${src} missing: ${id} will not load. Build it with research/train/export_webllm.py.`);
+    console.warn(`! ${src} missing: ${id} will not load. Download it from Hugging Face (README.md) or build it with research/train/export_webllm.py.`);
     continue;
   }
   const dst = `dist/models/${id}/resolve/main`;
   await mkdir(dst, { recursive: true });
-  for (const f of await readdir(src)) await copyFile(`${src}/${f}`, `${dst}/${f}`, constants.COPYFILE_FICLONE);
+  // A Hugging Face download adds README.md, LICENSE and .cache/ next to the weights; only the model's files ship.
+  for (const f of await readdir(src)) {
+    if (f.startsWith(".") || f === "README.md" || f === "LICENSE") continue;
+    await copyFile(`${src}/${f}`, `${dst}/${f}`, constants.COPYFILE_FICLONE);
+  }
 
   const lib = prebuiltAppConfig.model_list.find((x) => x.model_id === m.base)?.model_lib;
   if (!lib) throw new Error(`no prebuilt ${m.base} in @mlc-ai/web-llm`);
