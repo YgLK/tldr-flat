@@ -11,21 +11,27 @@ Chrome MV3 · Lokalny model WebGPU · Bez klucza API i serwera · [English](READ
   <img src="docs/img/demo-light.gif" width="880" alt="Demo TLDR Flat pokazujące znaczki z prawdziwym kosztem miesięcznym, dymek z rozbiciem kosztów i cytatami pod Alt oraz filtr budżetu na OLX">
 </picture>
 
-Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat uruchamia w przeglądarce (WebGPU) mały, dotrenowany model językowy, który czyta każde ogłoszenie i podaje najem, czynsz administracyjny, inne stałe opłaty, informację, czy media są płatne wg zużycia, oraz kaucję. Kod odrzuca każdą kwotę, której w ogłoszeniu nie ma, a resztę sumuje. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł ⚡`:
+## Jak to działa
 
-- kwota to najem + podany czynsz administracyjny + obowiązkowe stałe dopłaty
-- `od 3 950 zł` na żółtym znaczku oznacza, że to dolna granica: czynszu administracyjnego nigdzie nie podano albo model podał kwotę, której w ogłoszeniu nie ma, i została pominięta
-- `⚡` oznacza, że część mediów jest płatna osobno według zużycia i nie wchodzi w sumę (które to media, zależy od ogłoszenia)
-- po najechaniu na znaczek widać każdą pozycję, sumę, to, czego nie wliczono, kaucję i długość najmu; z wciśniętym Alt widać też fragment ogłoszenia, z którego pochodzi każda kwota. Przykłady wszystkich przypadków: [docs/badge.md](docs/badge.md) (po angielsku)
+Pole „Czynsz (dodatkowo)” na OLX często jest puste albo ma wpisaną atrapę `0`/`1 zł`, a prawdziwe opłaty kryją się w opisie. TLDR Flat uruchamia w Chrome (WebGPU) mały, dotrenowany model językowy na każdym ogłoszeniu, odrzuca kwoty nieobecne w treści i wpisuje stały koszt miesięczny na kartę.
 
-Nad wynikami jest pole z miesięcznym budżetem. Mieszkania, których najlepiej znana suma go przekracza, spadają na koniec listy i są wyszarzone. Zanim model odpowie, najlepiej znana suma to cena plus pole czynszu z OLX (0 i 1 zł są pomijane); sumy mogą tylko rosnąć, więc mieszkanie ponad limitem nigdy pod niego nie wraca. Limit jest zapamiętywany między stronami.
+| Element | Znaczenie |
+|---|---|
+| `3 950 zł` | Pełny stały koszt miesięczny: najem + podany czynsz administracyjny + obowiązkowe dopłaty |
+| `od 3 950 zł` | Dolna granica (żółty): brak kwoty czynszu albo pominięto niepotwierdzoną kwotę |
+| `⚡` | Dodatkowe media płatne według zużycia (poza sumą) |
+| **Najechanie / `Alt`** | Rozbicie kosztów, kaucja i długość najmu; z `Alt` widać cytaty z opisu ([wszystkie stany](docs/badge.md)) |
+| **Filtr budżetu** | Mieszkania powyżej limitu wyszarzają się i spadają na dół; limit jest zapamiętywany |
 
-Pola, zasady etykietowania i to, kto co wyciąga, opisuje [docs/extraction-spec.md](docs/extraction-spec.md) (po angielsku).
-Wersja próbna (proof of concept) korzystała z Claude Haiku przez OpenRouter. Jak powstał lokalny model, który go zastąpił (etykietowanie, wybór nauczyciela, trening LoRA, dokładność i szybkość), opisuje [docs/fine-tuning-results.md](docs/fine-tuning-results.md) (po angielsku).
+## Dokumentacja
 
-Jak projekt ewoluował krok po kroku i dlaczego podjęto poszczególne decyzje: [docs/decisions.md](docs/decisions.md) (po angielsku).
+*(Po angielsku)*
 
-Dowody, że ekstrakcja działa, są w `research/README.md`.
+- [Specyfikacja ekstrakcji](docs/extraction-spec.md) — pola, zasady etykietowania i podział ról między kodem a modelem
+- [Wyniki dotrenowania](docs/fine-tuning-results.md) — wybór nauczyciela, trening LoRA, dokładność i szybkość
+- [Dziennik decyzji](docs/decisions.md) — jak projekt ewoluował i dlaczego podjęto poszczególne wybory
+- [Stany znaczków](docs/badge.md) — przykłady każdego stanu znaczka i dymka
+- [Badania i ewaluacja](research/README.md) — skrypty i dowody, że ekstrakcja działa
 
 ## Instalacja
 

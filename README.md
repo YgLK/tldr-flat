@@ -11,21 +11,25 @@ Chrome MV3 · Local WebGPU model · No API key, no server · [Po polsku](README_
   <img src="docs/img/demo-light.gif" width="880" alt="TLDR Flat demo showing real monthly cost badges, breakdown tooltip with Alt quotes, and monthly budget filter on OLX">
 </picture>
 
-OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. TLDR Flat runs a small fine-tuned language model in your browser (WebGPU) that reads each listing and returns the rent, admin fee, other fixed payments, whether utilities are billed by usage, and the deposit. Code drops any amount that is not actually in the listing and sums the rest. Each listing card gets a badge such as `3 950 zł ⚡`:
+## How it works
 
-- the number is rent + stated admin fee + mandatory fixed extras
-- `od 3 950 zł` on an amber badge means the total is a lower bound: the admin fee is not stated anywhere, or the model gave an amount the listing does not contain and it was left out
-- `⚡` means some utilities are billed by usage on top and are not in the total (which ones depends on the listing)
-- hover the badge to see each item, the total, what is not counted, the deposit and the lease length; hold Alt while hovering to also see the piece of the listing each amount came from. Examples of every state: [docs/badge.md](docs/badge.md)
+OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder while the real fees sit in the description. TLDR Flat runs a small fine-tuned language model locally in Chrome (WebGPU) on each listing, drops any amount not actually present in the text, and puts the fixed monthly cost on the card.
 
-Above the results there is a monthly budget field. Flats whose best-known total exceeds it move to the bottom of the list and are greyed out. Before the model answers, the best-known total is the price plus OLX's fee field (placeholders of 0/1 zł ignored); totals only grow, so a flat over the limit never comes back under it. The limit is remembered between pages.
+| UI | Meaning |
+|---|---|
+| `3 950 zł` | Full fixed monthly cost: rent + stated admin fee + mandatory extras |
+| `od 3 950 zł` | Lower bound (amber): admin fee not stated, or an unverified amount was dropped |
+| `⚡` | Additional utilities billed by usage (not in the total) |
+| **Hover / `Alt`** | Itemized breakdown, deposit, and lease length; hold `Alt` for listing quotes ([all states](docs/badge.md)) |
+| **Budget filter** | Flats above your monthly limit grey out and drop to the bottom; remembered across pages |
 
-The fields, labeling rules, and who extracts what are defined in [docs/extraction-spec.md](docs/extraction-spec.md).
-The proof of concept used Claude Haiku through OpenRouter. How the local model that replaced it was made (labeling, teacher choice, LoRA training, accuracy and speed) is in [docs/fine-tuning-results.md](docs/fine-tuning-results.md).
+## Docs
 
-How it evolved, step by step, and why each choice was made: [docs/decisions.md](docs/decisions.md).
-
-Evidence that extraction works is in `research/README.md`.
+- [Extraction spec](docs/extraction-spec.md) — fields, labeling rules, and what code vs. the model extracts
+- [Fine-tuning results](docs/fine-tuning-results.md) — teacher choice, LoRA training, accuracy, and speed
+- [Decision log](docs/decisions.md) — step-by-step history and why each choice was made
+- [Badge states](docs/badge.md) — examples of every badge and tooltip state
+- [Research & eval](research/README.md) — scripts and evidence that extraction works
 
 ## Install
 
