@@ -1,6 +1,6 @@
-# Student model training (LoRA on Google Colab)
+# Student model training (LoRA)
 
-Fine-tunes small browser-ready models (0.35–1.7B) on the teacher-labeled OLX listings and scores them on the 145 non-ambiguous human-labeled test listings (`research/data/testset_labels.json`).
+Fine-tunes small browser-ready models (0.35–1.7B) on teacher-labeled OLX listings and scores them on the 145 non-ambiguous human-labeled test listings (`research/data/testset_labels.json`).
 
 ## Format
 
@@ -12,71 +12,85 @@ Fine-tunes small browser-ready models (0.35–1.7B) on the teacher-labeled OLX l
   ```
   `extras` stays a list of ints so the student never adds numbers and every amount can still be checked against the listing text.
 
-## 1. Build the dataset locally
+## 1. Build the dataset
 
-Run this after teacher labeling finishes (or right now on the completed batches for a smoke test):
+Run after teacher labeling finishes:
 
 ```sh
-python3 -I research/train/build_dataset.py
-# Once an Opus agreement sample exists (research/data/train/opus_*.json):
-python3 -I research/train/build_dataset.py --agree-teacher opus
-# Optional: redact phone numbers and emails before uploading to Drive/Colab:
-python3 -I research/train/build_dataset.py --scrub-pii
+python3 -I research/train/build_dataset.py \
+  --teacher deepseek \
+  --out-dir research/data/sft_deepseek
+
+# Optional: filter to rows where a second teacher agrees
+python3 -I research/train/build_dataset.py --teacher deepseek --agree-teacher <prefix>
+
+# Optional: redact phone numbers and emails from listing text
+python3 -I research/train/build_dataset.py --teacher deepseek --scrub-pii
 ```
 
-Outputs go to `research/data/sft/` (gitignored):
+Outputs are written to the target directory (gitignored):
 - `train.jsonl` (95%, stratified by city & `admin_status`)
 - `val.jsonl` (5%)
 - `test.jsonl` (145 human-labeled listings; verified 0 ID / description overlap with train & val)
 - `manifest.json` (counts and dropped rows)
 
-Zip it for fast upload to Google Drive or Colab:
-
-```sh
-zip -j research/data/sft.zip research/data/sft/train.jsonl research/data/sft/val.jsonl research/data/sft/test.jsonl
-```
-
-Check the no-AI floor locally:
+Check the no-AI baseline locally:
 
 ```sh
 python3 -I research/train/eval_student.py --baseline
 ```
 
-## 2. Run on Google Colab (`colab_train.ipynb`)
+## 2. Fine-tune with LoRA
 
-1. Open [colab_train.ipynb](colab_train.ipynb) in Google Colab (Upload notebook, or open from GitHub once pushed).
-2. Set **Runtime → Change runtime type → GPU**:
-   - **L4 (24 GB)** or **A100** (recommended): runs full **bf16 LoRA** automatically (~25–45 min per model on 5,000 rows).
-   - **Free T4 (16 GB)**: auto-switches to **4-bit QLoRA** (`--qlora --batch-size 2 --grad-accum 8`), then reloads the 1.7B base in fp16 to merge cleanly.
-3. Put `train.jsonl`, `val.jsonl`, `test.jsonl` in Google Drive at `MyDrive/tldr-flat/sft/` — or leave it empty and Cell 3 will prompt you to upload `sft.zip`.
-4. (Only needed for gated `speakleash/Bielik-1.5B-v3.0-Instruct`): accept the model licence on Hugging Face and add `HF_TOKEN` in Colab **Secrets** (key icon in the left sidebar).
-5. Run Cells 1–7. Everything persists to `MyDrive/tldr-flat/runs/<model>/`:
-   - `checkpoints/` — auto-resumed via `--resume` if Colab disconnects
-   - `adapter/` — LoRA weights + tokenizer
-   - `merged/` — merged weights ready for MLC/WebLLM quantization (`q4f16_1`)
-   - `test_report.json` & `test_preds.jsonl` — exact total, whole-badge, per-field, and grounding scores on the 145 test listings
+Install training dependencies on a CUDA machine:
 
-Cell 7 prints a side-by-side comparison table across the naive baseline and all trained candidates.
+```sh
+pip install -r research/train/requirements.txt
+```
 
-## 3. Run a student in the browser (WebLLM)
+Run LoRA fine-tuning (assistant-only completion loss, 3 epochs, effective batch 16):
 
-1. Put the adapter from Colab in `research/data/runs/<run>/adapter/`.
-2. Merge it and quantize to q4f16_1 in WebLLM's layout (no MLC install needed; torch, transformers, peft,
-   safetensors and huggingface_hub are):
+```sh
+# Full bf16 LoRA on a 24 GB GPU (e.g. L4, A100, RTX 3090/4090; ~25–45 min per model on 5k rows)
+python3 research/train/train_lora.py \
+  --model lfm2.5-1.2b \
+  --data-dir research/data/sft_deepseek \
+  --output-dir research/data/runs/lfm2.5-1.2b-deepseek
+
+python3 research/train/train_lora.py \
+  --model qwen3-1.7b \
+  --data-dir research/data/sft_deepseek \
+  --output-dir research/data/runs/qwen3-1.7b-deepseek
+```
+
+Useful flags:
+- `--qlora --batch-size 2 --grad-accum 8` — 4-bit NF4 base weights for 16 GB GPUs (reloads in fp16 to merge cleanly)
+- `--resume` — resume from the latest checkpoint in `<output-dir>/checkpoints/`
+- `--dry-run` — inspect resolved config and dataset stats without a GPU
+- Presets: `lfm2.5-1.2b`, `lfm2.5-350m`, `qwen3-1.7b`, `qwen3-0.6b`, `bielik-1.5b` (or any Hugging Face model ID; gated models require `HF_TOKEN`)
+
+Each run writes to `research/data/runs/<run>/`:
+- `checkpoints/` — intermediate checkpoints (resumable)
+- `adapter/` — best LoRA weights + tokenizer
+- `merged/` — merged weights (skipped with `--no-merge`)
+- `run_config.json` — base model ID and training hyperparameters
+- `test_report.json` & `test_preds.jsonl` — exact total, whole-badge, per-field, and grounding scores on the 145 test listings
+
+## 3. Export & evaluate in the browser (WebLLM)
+
+1. Merge the adapter from `research/data/runs/<run>/adapter/` and quantize to `q4f16_1` in WebLLM's layout (no MLC install needed):
 
    ```sh
    uv run --python 3.12 --with torch --with transformers --with peft --with safetensors --with huggingface_hub \
-     python research/train/export_webllm.py qwen3-1.7b-deepseek   # any run folder; base read from run_config.json
+     python research/train/export_webllm.py qwen3-1.7b-deepseek   # base read from run_config.json
    ```
 
-   `mlc_quantize.py` writes the weights itself, laid out like the prebuilt WebLLM model of the same base, so the
-   browser uses the model library WebLLM already ships. `--check N` compares N prebuilt shards byte for byte
-   (run it on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux
-   nightlies crash compiling the quantize kernel, and it has no LFM2 support.
-3. Run it in Chrome on WebGPU over the 145 test listings, then score the answers:
+   `mlc_quantize.py` writes the weights directly in the layout expected by WebLLM's prebuilt model library for that base architecture. `--check N` compares `N` prebuilt shards byte for byte (run on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux nightlies crash compiling the quantize kernel, and it has no LFM2 support.
+
+2. Benchmark in Chrome on WebGPU over the 145 test listings and score the predictions:
 
    ```sh
-   node research/browser-bench/student.mjs qwen3-1.7b-q4f16_1-MLC          # LIMIT=3 for a quick check
+   node research/browser-bench/student.mjs qwen3-1.7b-deepseek-q4f16_1-MLC   # LIMIT=3 for a quick check
    python3 -I research/train/eval_student.py \
-     --from-predictions research/data/runs/qwen3-1.7b-q4f16_1-MLC-webllm/test_preds.jsonl
+     --from-predictions research/data/runs/qwen3-1.7b-deepseek-q4f16_1-MLC-webllm/test_preds.jsonl
    ```
