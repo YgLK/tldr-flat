@@ -4,6 +4,8 @@
 
 A small AI model runs in your browser, reads every flat on an OLX search page and puts the real monthly cost on its card. No API key, no server: nothing leaves your machine.
 
+![TLDR Flat demo showing real monthly cost badges, breakdown tooltip with Alt quotes, and monthly budget filter on OLX](docs/img/demo.gif)
+
 A Chrome extension (Manifest V3) for flat searches on OLX.
 
 [Po polsku](README_pl.md)

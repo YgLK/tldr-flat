@@ -4,6 +4,8 @@
 
 Mały model AI działa w Twojej przeglądarce, czyta każde mieszkanie na stronie wyników OLX i wpisuje na jego kartę prawdziwy miesięczny koszt. Bez klucza API i bez serwera: nic nie opuszcza Twojego komputera.
 
+![Demo TLDR Flat pokazujące znaczki z prawdziwym kosztem miesięcznym, dymek z rozbiciem kosztów i cytatami pod Alt oraz filtr budżetu na OLX](docs/img/demo.gif)
+
 Rozszerzenie Chrome (Manifest V3) do wyszukiwania mieszkań na OLX.
 
 [English](README.md)
