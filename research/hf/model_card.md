@@ -53,7 +53,29 @@ DESCRIPTION:
 <description>
 ```
 
-Answer: `{"rent":2400,"admin_status":"stated","admin":600,"extras":[50],"metered":true,"deposit":2400}`. The code adds the parts up: the model never sums. `admin_status` is `unknown` when the listing does not say whether there is an admin fee, and `metered` is true when usage-billed utilities come on top.
+Answer (one line; shown formatted here):
+
+```json
+{
+  "rent": 2400,
+  "admin_status": "stated",
+  "admin": 600,
+  "extras": [50],
+  "metered": true,
+  "deposit": 2400
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `rent` | Monthly rent in zł |
+| `admin_status` | `stated`: the admin fee (czynsz) is given. `none`: there is none. `unknown`: the listing does not say |
+| `admin` | The admin fee in zł, 0 unless `stated` |
+| `extras` | Other fixed monthly costs in zł (parking, internet, ...), listed separately |
+| `metered` | `true` when usage-billed utilities (electricity, gas, water) come on top |
+| `deposit` | The deposit in zł, `null` if not given |
+
+The model never adds anything up: your code sums `rent + admin + extras` for the monthly total.
 
 With WebLLM, reusing the compiled library of the prebuilt base model (the architecture is unchanged):
 
