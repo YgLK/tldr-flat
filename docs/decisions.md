@@ -116,8 +116,8 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 ### 16. Weights ship inside the extension
 
 - **Decision:** the build copies both students and their WebLLM libraries into `dist/models/<id>/resolve/main/` (copy-on-write clones, so no extra disk on APFS). OpenRouter, the API key and the spend tracking are removed.
-- **Why:** nothing leaves the browser and nothing is downloaded; the weights are not published anywhere. WebLLM normally caches downloads with the Cache API, which refuses `chrome-extension://` URLs, and caching files that are already local would only copy them. `src/offscreen.ts` hands WebLLM a cache that reads the bundled files directly.
-- **Cost:** `dist/` is 1.6 GB and the weights are not in git; a build needs `research/data/export/` from the training pipeline. Publishing to the Web Store would need the weights hosted and downloaded instead.
+- **Why:** nothing leaves the browser and the extension downloads nothing at run time. WebLLM normally caches downloads with the Cache API, which refuses `chrome-extension://` URLs, and caching files that are already local would only copy them. `src/offscreen.ts` hands WebLLM a cache that reads the bundled files directly.
+- **Cost:** `dist/` is 1.6 GB and the weights are not in git: a build first downloads them from Hugging Face into `research/data/export/` (README) or exports them from the training pipeline. Publishing to the Web Store would need the extension to download the weights at run time instead.
 
 ### 17. The model runs in an offscreen document
 

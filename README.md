@@ -27,7 +27,12 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder w
 
 Requires Chrome 124+ with WebGPU. The extension's UI is in Polish.
 
-1. Export the model weights (they are not in the repo): generate `research/data/export/<model>-deepseek-q4f16_1-MLC` with `research/train/export_webllm.py` (see the [training README](research/train/README.md)).
+1. Download the model weights from Hugging Face ([LFM2.5 1.2B](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC), 663 MB; [Qwen3 1.7B](https://huggingface.co/YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC), 984 MB; either one is enough):
+   ```sh
+   pip install -U huggingface_hub
+   hf download YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC --local-dir research/data/export/lfm2.5-1.2b-deepseek-q4f16_1-MLC
+   hf download YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC --local-dir research/data/export/qwen3-1.7b-deepseek-q4f16_1-MLC
+   ```
 2. Build the extension (copies the weights and downloads WebLLM's compiled library once per model):
    ```sh
    npm install
@@ -73,3 +78,7 @@ npm run typecheck
 - [Decision log](docs/decisions.md): step-by-step history and why each choice was made
 - [Badge states](docs/badge.md): examples of every badge and tooltip state
 - [Research & eval](research/README.md): scripts and evidence that extraction works
+
+## License
+
+The code is under the [MIT License](LICENSE). The model weights on Hugging Face keep their base models' licences: Apache 2.0 for Qwen3 1.7B and the [LFM Open License v1.0](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC/blob/main/LICENSE) for LFM2.5 1.2B, which limits commercial use to organisations with less than $10M annual revenue. The training data is not published: the listings contain landlords' names and phone numbers.

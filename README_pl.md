@@ -27,7 +27,12 @@ Pole „Czynsz (dodatkowo)” na OLX często jest puste albo ma wpisaną atrapę
 
 Wymaga Chrome 124+ z WebGPU.
 
-1. Wyeksportuj wagi modelu (nie ma ich w repozytorium): wygeneruj `research/data/export/<model>-deepseek-q4f16_1-MLC` skryptem `research/train/export_webllm.py` (zob. [README treningu](research/train/README.md)).
+1. Pobierz wagi modelu z Hugging Face ([LFM2.5 1.2B](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC), 663 MB; [Qwen3 1.7B](https://huggingface.co/YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC), 984 MB; wystarczy jeden z nich):
+   ```sh
+   pip install -U huggingface_hub
+   hf download YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC --local-dir research/data/export/lfm2.5-1.2b-deepseek-q4f16_1-MLC
+   hf download YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC --local-dir research/data/export/qwen3-1.7b-deepseek-q4f16_1-MLC
+   ```
 2. Zbuduj rozszerzenie (kopiuje wagi i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu):
    ```sh
    npm install
@@ -75,3 +80,7 @@ npm run typecheck
 - [Dziennik decyzji](docs/decisions.md): jak projekt ewoluował i dlaczego podjęto poszczególne wybory
 - [Stany znaczków](docs/badge.md): przykłady każdego stanu znaczka i dymka
 - [Badania i ewaluacja](research/README.md): skrypty i dowody, że ekstrakcja działa
+
+## Licencja
+
+Kod jest na [licencji MIT](LICENSE). Wagi modeli na Hugging Face zachowują licencje modeli bazowych: Apache 2.0 dla Qwen3 1.7B i [LFM Open License v1.0](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC/blob/main/LICENSE) dla LFM2.5 1.2B, która ogranicza użycie komercyjne do organizacji z rocznym przychodem poniżej 10 mln USD. Dane treningowe nie są publikowane: ogłoszenia zawierają imiona i numery telefonów wynajmujących.
