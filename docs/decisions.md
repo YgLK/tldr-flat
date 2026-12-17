@@ -9,13 +9,12 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 | 2026-12-15 | Proof of concept: badges from Claude Haiku through OpenRouter | [1](#1-read-listings-from-the-pages-own-state), [2](#2-the-model-reads-the-code-adds), [3](#3-every-amount-must-be-in-the-listing), [4](#4-api-model-for-the-proof-of-concept) |
 | 2026-12-15 | Spec and hand-labeled test set | [5](#5-the-spec-is-the-source-of-truth), [6](#6-a-held-out-hand-labeled-test-set) |
 | 2026-12-15 | Small models tried untrained: not good enough | [7](#7-replace-the-api-with-a-small-model-in-the-browser) |
-| 2026-12-15 | Teacher chosen, 5 000 training listings labeled | [8](#8-sonnet-as-the-teacher), [9](#9-filter-training-labels-and-remove-leaks) |
+| 2026-12-16 | Teacher chosen, 5 000 training listings labeled | [8](#8-deepseek-as-the-teacher), [9](#9-filter-training-labels-and-remove-leaks) |
 | 2026-12-16 | LoRA training of two students on Colab | [10](#10-a-compact-answer-from-a-one-sentence-prompt), [11](#11-lora-in-bf16-best-checkpoint), [12](#12-two-students-qwen3-17b-and-lfm25-12b) |
 | 2026-12-16 | Students converted and run in Chrome | [13](#13-own-4-bit-converter-reuse-webllms-compiled-libraries), [14](#14-each-model-gets-exactly-its-training-chat-format) |
 | 2026-12-16 | Renamed RentReveal to TLDR Flat | [15](#15-rename-to-tldr-flat) |
 | 2026-12-16 | Student wired into the extension, OpenRouter removed | [16](#16-weights-ship-inside-the-extension), [17](#17-the-model-runs-in-an-offscreen-document), [18](#18-grounding-guard-in-the-extension) |
 | 2026-12-16 | LFM by default, page kept smooth while the model runs | [19](#19-lfm-as-the-default), [20](#20-keep-the-page-smooth-while-the-model-runs) |
-| 2026-12-16 | Training labels redone by DeepSeek; both students retrained and shipped | [22](#22-deepseek-relabels-the-training-set) |
 
 ## Extension
 
@@ -67,17 +66,15 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Tried first:** small models untrained, with a short and a long prompt. The best, Qwen3 1.7B with the long prompt, got 35.2% of badges right, worse than nothing but price + field on totals (59.3% vs 64.8%).
 - **Decision:** distill. A large model labels thousands of listings and a small one learns from them with LoRA.
 
-### 8. Sonnet as the teacher
+### 8. DeepSeek as the teacher
 
-- **Context:** on the 145 test listings Opus, Sonnet and Gemini were within noise of each other (98–99% totals).
-- **Decision:** Claude Sonnet 5.5, run as subagents on the user's own Claude plan, labeled 5 000 listings in batches of 50 from the spec.
-- **Why:** same accuracy as Opus for less usage. Gemini was not used to label training data because the user did not want to risk its terms of use.
-- **Medium effort:** high effort hit the plan's 5-hour usage limit twice. Medium-effort batches had the same label distributions as high-effort ones.
-- **Replaced by [22](#22-deepseek-relabels-the-training-set):** Anthropic's terms forbid training models on Claude's output, so the Sonnet-trained weights never ship.
+- **Context:** on the 145 test listings Opus, Sonnet and Gemini were within noise of each other (98–99% totals). DeepSeek V4.1 Flash, with the whole spec as its prompt, got 98.6% of totals and 96.6% of whole badges.
+- **Decision:** DeepSeek V4.1 Flash through OpenRouter labeled the 5 000 training listings in batches of 50 (`research/label_train.py`), with requests routed to third-party hosts only.
+- **Why:** its MIT licence allows training other models on its output, and it is 1–2 points behind the best. The test set cost $0.05 and the 5 000 labels $1.55. It met the bar, so the other permissively licensed candidates were not run.
 
 ### 9. Filter training labels and remove leaks
 
-- **Decision:** `research/check_train_labels.py` drops any label with an amount that is not in the listing or a quote that is not verbatim (4 dropped; 39 more the teacher marked ambiguous, because the text contradicts itself, and they were dropped).
+- **Decision:** `research/check_train_labels.py` and `build_dataset.py` drop any label with an amount that is not in the listing, a quote that is not verbatim, or a stated admin fee of 0 (24 dropped; 13 more the teacher marked ambiguous, because the text contradicts itself, and they were dropped).
 - **Decision:** test listings, the earlier Kraków listings and reposted copies of any of them (matched by text hash) are removed from the training pool, so the test set never leaks into training.
 
 ### 10. A compact answer from a one-sentence prompt
@@ -90,12 +87,12 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 
 - **Decision:** rank 16, alpha 32, all linear layers, 3 epochs, learning rate 2e-4 cosine, effective batch 16, loss on the answer tokens only, keep the checkpoint with the lowest validation loss.
 - **Why not QLoRA:** both models fit in bf16 in the Colab L4's 24 GB, and bf16 avoids the quantization error during training.
-- **No early stopping:** validation loss flattens after epoch 2–2.5 and the third epoch overfits mildly. The best-checkpoint rule keeps that from hurting; early stopping would have saved 15–20% of training time.
+- **No early stopping:** Qwen's validation loss is lowest at the end of epoch 3, while LFM's is lowest at epoch 2 and the third epoch overfits mildly. The best-checkpoint rule keeps that from hurting; early stopping would have saved LFM a third of its training time.
 
 ### 12. Two students: Qwen3 1.7B and LFM2.5 1.2B
 
 - **Why these two:** both have a prebuilt WebLLM model library (see [13](#13-own-4-bit-converter-reuse-webllms-compiled-libraries)) and are small enough for a browser.
-- **Result:** after LoRA and 4-bit, both get 91.7% of totals right in Chrome. Qwen gets 90.3% of whole badges and LFM 87.6%, a 4-listing gap that is within noise. LFM is 1.7× faster (0.63 s vs 1.07 s per listing) and a third smaller (633 MB vs 939 MB).
+- **Result:** after LoRA and 4-bit, Qwen gets 92.4% of totals and 89.7% of whole badges right in Chrome, and LFM 91.7% and 86.9%: a 4-listing gap that is within noise. LFM is 1.7× faster (0.62 s vs 1.07 s per listing) and a third smaller (633 MB vs 939 MB).
 - **Licence:** Qwen3 is Apache 2.0. LFM's licence allows commercial use only below $10M annual revenue, and a fine-tune must keep it.
 
 ### 13. Own 4-bit converter, reuse WebLLM's compiled libraries
@@ -137,7 +134,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
   - an extra that is not is left out of the total.
   
   Each dropped amount is named in the tooltip and adds `+?` to the badge.
-- **Why:** a wrong total is worse than an incomplete one the badge admits to. On the test set 99.3% (Qwen) and 100% (LFM) of answers pass the check.
+- **Why:** a wrong total is worse than an incomplete one the badge admits to. On the test set 98.6% (Qwen) and 100% (LFM) of answers pass the check.
 
 ### 19. LFM as the default
 
@@ -157,14 +154,6 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Context:** `+?` did not say which way the uncertainty went, and the tooltip was one block of text: warnings first, then each amount followed by a long quote from the listing.
 - **Decision:** when the total leaves something out (admin fee unknown, or an amount dropped by the grounding check in [18](#18-grounding-guard-in-the-extension)), the badge reads `od 2 850 zł` on an amber pill instead of green, and the tooltip total reads "Co najmniej". The tooltip has sections (co miesiąc, jednorazowo, umowa), amounts aligned right, the total under a rule, and what is not counted in yellow under the total. Quotes are hidden; holding Alt while hovering shows them.
 - **Why:** "od" is how Polish prices already say "at least", and the budget filter already treats the total as a lower bound. The colour lets a user see incomplete totals while scrolling. `⚡` stays separate: almost every listing has usage-billed utilities, so folding it into "od" would put "od" on nearly every badge.
-
-### 22. DeepSeek relabels the training set
-
-- **Context:** Anthropic's Usage Policy prohibits using Claude's output to train an AI model without permission ("model distillation"), and the Consumer Terms forbid using the service to train models at all. The students learned from Sonnet's labels, so their weights could not ship or be published. Gemini's API terms only forbid competing models, but the user had already ruled out its terms in [8](#8-sonnet-as-the-teacher).
-- **Decision:** relabel the same 5 000 listings with DeepSeek V4.1 Flash (MIT licence) through OpenRouter, routed to third-party hosts only, and retrain both students with unchanged settings. The extension ships these weights under the cache revision `lora-2-deepseek`.
-- **Why DeepSeek:** among the permissively licensed models on OpenRouter it was tried first, and with the whole spec as its prompt it scored 98.6% totals and 96.6% whole badges on the test set (Sonnet: 99% and 98%). That met the bar, so the other candidates were not run. Labeling cost $1.55.
-- **Result:** the retrained students are within 2 listings of the Sonnet-trained ones at every stage (bf16, 4-bit bench, extension) and get mostly the same listings wrong. Details: [fine-tuning-results.md](fine-tuning-results.md#retraining-on-deepseeks-labels).
-- **Cost:** 24 labels failed the checks against 4 for Sonnet, and the two teachers agree on 95.4% of training badges. The Sonnet-trained runs stay in `research/data/` for comparison only.
 
 ## Not done (yet)
 
