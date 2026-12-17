@@ -23,35 +23,19 @@ Pole „Czynsz (dodatkowo)” na OLX często jest puste albo ma wpisaną atrapę
 | **Najechanie / `Alt`** | Rozbicie kosztów, kaucja i długość najmu; z `Alt` widać cytaty z opisu ([wszystkie stany](docs/badge.md)) |
 | **Filtr budżetu** | Mieszkania powyżej limitu wyszarzają się i spadają na dół; limit jest zapamiętywany |
 
-## Dokumentacja
-
-*(Po angielsku)*
-
-- [Specyfikacja ekstrakcji](docs/extraction-spec.md) — pola, zasady etykietowania i podział ról między kodem a modelem
-- [Wyniki dotrenowania](docs/fine-tuning-results.md) — wybór nauczyciela, trening LoRA, dokładność i szybkość
-- [Dziennik decyzji](docs/decisions.md) — jak projekt ewoluował i dlaczego podjęto poszczególne wybory
-- [Stany znaczków](docs/badge.md) — przykłady każdego stanu znaczka i dymka
-- [Badania i ewaluacja](research/README.md) — skrypty i dowody, że ekstrakcja działa
-
 ## Instalacja
 
-```sh
-npm install
-npm run build
-```
+Wymaga Chrome 124+ z WebGPU.
 
-Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-deepseek-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
-
-Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na wynajem na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/`. Inne strony, w tym mieszkania na sprzedaż i ogólna strona mieszkań, która miesza wynajem ze sprzedażą, zostają bez zmian. Na stronie opcji wybierasz model: LFM2.5 1.2B (domyślny, ok. 0,6 s na ogłoszenie, mniej obciąża przeglądarkę) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s). Wymaga Chrome 124 lub nowszego z WebGPU.
-
-## Rozwój
-
-```sh
-npm test            # node --test na czystych funkcjach
-npm run typecheck
-```
-
-Układ kodu: `src/domain.ts` (typy), `src/olx-state.ts` (odczyt stanu osadzonego w stronie), `src/student.ts` (modele, ich prompt, odczyt odpowiedzi i sprawdzanie kwot), `src/costs.ts` (`monthlyTotal`), `src/offscreen.ts` (uruchamia model przez WebLLM w ukrytej stronie rozszerzenia), `src/background.ts` (pamięć podręczna i przekazywanie), `src/cache.ts` (IndexedDB), `src/content.ts`, `src/options.ts`.
+1. **Wyeksportuj wagi modelu.** Nie ma ich w repozytorium — wygeneruj `research/data/export/<model>-deepseek-q4f16_1-MLC` skryptem `research/train/export_webllm.py` (zob. [README treningu](research/train/README.md)).
+2. **Zbuduj rozszerzenie** (kopiuje wagi i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu):
+   ```sh
+   npm install
+   npm run build
+   ```
+3. **Załaduj w Chrome:** otwórz `chrome://extensions`, włącz **Tryb dewelopera**, wybierz **Załaduj rozpakowane** i wskaż folder `dist/`.
+4. **Wejdź na OLX:** otwórz wyszukiwanie mieszkań na wynajem pod `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (inne strony, w tym sprzedaż i ogólna strona mieszkań, zostają bez zmian).
+5. **Wybierz model (opcjonalnie):** na stronie opcji rozszerzenia możesz przełączyć między **LFM2.5 1.2B** (domyślny, ok. 0,6 s/ogłoszenie, lżejszy) a **Qwen3 1.7B** (odrobinę dokładniejszy, ok. 1 s/ogłoszenie).
 
 ## Prywatność
 
@@ -62,3 +46,22 @@ Nic nie opuszcza przeglądarki. Model działa lokalnie, a wagi są częścią ro
 - Ogłoszenia są odczytywane ze stanu, który OLX osadza w stronie. Po nawigacji bez przeładowania (paginacja, filtry) rozszerzenie pobiera HTML nowej strony i odczytuje go ponownie.
 - Model podaje cały znaczek poprawnie w ok. 88% ogłoszeń (LFM; Qwen ok. 90%). Sprawdzenie kwot dowodzi, że kwota jest w ogłoszeniu, a nie że jest właściwa.
 - Model ładuje się kilka sekund po pierwszym ogłoszeniu; po 10 minutach bezczynności jest zwalniany, żeby oddać pamięć GPU. Dzieli GPU z rysowaniem strony przez Chrome, więc czeka, gdy przewijasz albo piszesz.
+
+## Rozwój
+
+```sh
+npm test            # node --test na czystych funkcjach
+npm run typecheck
+```
+
+Układ kodu: `src/domain.ts` (typy), `src/olx-state.ts` (odczyt stanu osadzonego w stronie), `src/student.ts` (modele, ich prompt, odczyt odpowiedzi i sprawdzanie kwot), `src/costs.ts` (`monthlyTotal`), `src/offscreen.ts` (uruchamia model przez WebLLM w ukrytej stronie rozszerzenia), `src/background.ts` (pamięć podręczna i przekazywanie), `src/cache.ts` (IndexedDB), `src/content.ts`, `src/options.ts`.
+
+## Dokumentacja
+
+*(Po angielsku)*
+
+- [Specyfikacja ekstrakcji](docs/extraction-spec.md) — pola, zasady etykietowania i podział ról między kodem a modelem
+- [Wyniki dotrenowania](docs/fine-tuning-results.md) — wybór nauczyciela, trening LoRA, dokładność i szybkość
+- [Dziennik decyzji](docs/decisions.md) — jak projekt ewoluował i dlaczego podjęto poszczególne wybory
+- [Stany znaczków](docs/badge.md) — przykłady każdego stanu znaczka i dymka
+- [Badania i ewaluacja](research/README.md) — skrypty i dowody, że ekstrakcja działa
