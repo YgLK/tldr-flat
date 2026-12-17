@@ -35,7 +35,7 @@ npm run build
 
 Wag modelu nie ma w repozytorium. Build kopiuje je z `research/data/export/<model>-deepseek-q4f16_1-MLC`, które tworzy `research/train/export_webllm.py` (zob. README treningu), i raz pobiera skompilowaną bibliotekę WebLLM dla każdego modelu.
 
-Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/`. Na stronie opcji wybierasz model: LFM2.5 1.2B (domyślny, ok. 0,6 s na ogłoszenie, mniej obciąża przeglądarkę) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s). Wymaga Chrome 124 lub nowszego z WebGPU.
+Otwórz `chrome://extensions`, włącz tryb dewelopera, wybierz „Załaduj rozpakowane” i wskaż folder `dist/`. Wejdź na wyszukiwanie mieszkań na wynajem na OLX pod `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/`. Inne strony, w tym mieszkania na sprzedaż i ogólna strona mieszkań, która miesza wynajem ze sprzedażą, zostają bez zmian. Na stronie opcji wybierasz model: LFM2.5 1.2B (domyślny, ok. 0,6 s na ogłoszenie, mniej obciąża przeglądarkę) albo Qwen3 1.7B (odrobinę dokładniejszy, ok. 1 s). Wymaga Chrome 124 lub nowszego z WebGPU.
 
 ## Rozwój
 

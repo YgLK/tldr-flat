@@ -222,7 +222,9 @@ function render(card: Element, l: Listing, reply: Reply) {
   }
 }
 
-const LISTING_PATH = "/nieruchomosci/mieszkania/";
+// Flat rentals only. The general /nieruchomosci/mieszkania/ page mixes in flats for sale, and the listing state
+// does not say which is which, so a monthly cost would land on sale prices.
+const LISTING_PATH = "/nieruchomosci/mieszkania/wynajem/";
 const startHref = location.href;
 let loaded: { href: string; listings: Promise<Listing[]> } | null = null;
 
@@ -235,7 +237,11 @@ async function loadListings(href: string): Promise<Listing[]> {
 }
 
 async function tick() {
-  if (!location.pathname.startsWith(LISTING_PATH)) return;
+  if (!location.pathname.startsWith(LISTING_PATH)) {
+    // Client-side navigation can leave a rental page for a sale page; take the budget bar along.
+    document.getElementById("tldrflat-bar")?.remove();
+    return;
+  }
   const href = location.href;
   if (loaded?.href !== href) loaded = { href, listings: loadListings(href).catch(() => []) };
   const listings = await loaded.listings;

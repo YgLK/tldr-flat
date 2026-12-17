@@ -35,7 +35,7 @@ npm run build
 
 The model weights are not in the repository. The build copies them from `research/data/export/<model>-deepseek-q4f16_1-MLC`, which `research/train/export_webllm.py` writes (see the training README), and downloads WebLLM's compiled library for each model once.
 
-Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Visit an OLX flats search page under `https://www.olx.pl/nieruchomosci/mieszkania/`. The options page picks the model: LFM2.5 1.2B (default, about 0.6 s per listing, lighter on the browser) or Qwen3 1.7B (slightly more accurate, about 1 s). Needs Chrome 124 or newer with WebGPU. The extension's interface is in Polish.
+Open `chrome://extensions`, enable Developer mode, choose "Load unpacked" and select `dist/`. Visit an OLX flat rental search under `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/`. Other pages, including flats for sale and the general flats page that mixes rentals with sales, are left alone. The options page picks the model: LFM2.5 1.2B (default, about 0.6 s per listing, lighter on the browser) or Qwen3 1.7B (slightly more accurate, about 1 s). Needs Chrome 124 or newer with WebGPU. The extension's interface is in Polish.
 
 ## Development
 
