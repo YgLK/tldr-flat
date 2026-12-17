@@ -1,17 +1,14 @@
 # TLDR Flat
 
-OLX says 2 400 zł. The description says +600 zł czynsz and +50 zł internet. TLDR Flat says **3 050 zł**.
+**The real monthly cost of every OLX rental — computed locally in your browser.**  
+<sub>Chrome MV3 · Local WebGPU model · No API key, no server · <a href="README_pl.md">Po polsku</a></sub>
 
-A small AI model runs in your browser, reads every flat on an OLX search page and puts the real monthly cost on its card. No API key, no server: nothing leaves your machine.
+> OLX says 2 400 zł. The description says +600 zł czynsz and +50 zł internet. TLDR Flat says **3 050 zł**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.gif">
   <img src="docs/img/demo-light.gif" width="880" alt="TLDR Flat demo showing real monthly cost badges, breakdown tooltip with Alt quotes, and monthly budget filter on OLX">
 </picture>
-
-A Chrome extension (Manifest V3) for flat searches on OLX.
-
-[Po polsku](README_pl.md)
 
 OLX's "Czynsz (dodatkowo)" field is often missing or a 0/1 zł placeholder while the description states the real fees. TLDR Flat runs a small fine-tuned language model in your browser (WebGPU) that reads each listing and returns the rent, admin fee, other fixed payments, whether utilities are billed by usage, and the deposit. Code drops any amount that is not actually in the listing and sums the rest. Each listing card gets a badge such as `3 950 zł ⚡`:
 

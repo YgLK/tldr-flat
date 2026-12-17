@@ -1,17 +1,14 @@
 # TLDR Flat
 
-OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje **3 050 zł**.
+**Prawdziwy miesięczny koszt każdego mieszkania na wynajem z OLX — liczony lokalnie w przeglądarce.**  
+<sub>Chrome MV3 · Lokalny model WebGPU · Bez klucza API i serwera · <a href="README.md">English</a></sub>
 
-Mały model AI działa w Twojej przeglądarce, czyta każde mieszkanie na stronie wyników OLX i wpisuje na jego kartę prawdziwy miesięczny koszt. Bez klucza API i bez serwera: nic nie opuszcza Twojego komputera.
+> OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje **3 050 zł**.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.gif">
   <img src="docs/img/demo-light.gif" width="880" alt="Demo TLDR Flat pokazujące znaczki z prawdziwym kosztem miesięcznym, dymek z rozbiciem kosztów i cytatami pod Alt oraz filtr budżetu na OLX">
 </picture>
-
-Rozszerzenie Chrome (Manifest V3) do wyszukiwania mieszkań na OLX.
-
-[English](README.md)
 
 Pole „Czynsz (dodatkowo)” na OLX często jest puste albo wpisano w nie 0 lub 1 zł, a prawdziwe opłaty są dopiero w opisie. TLDR Flat uruchamia w przeglądarce (WebGPU) mały, dotrenowany model językowy, który czyta każde ogłoszenie i podaje najem, czynsz administracyjny, inne stałe opłaty, informację, czy media są płatne wg zużycia, oraz kaucję. Kod odrzuca każdą kwotę, której w ogłoszeniu nie ma, a resztę sumuje. Każda karta ogłoszenia dostaje znaczek, np. `3 950 zł ⚡`:
 
