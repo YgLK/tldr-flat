@@ -24,8 +24,7 @@ await cp("static", "dist", { recursive: true });
 // Models: the converted students from research/train/export_webllm.py plus the compiled library (wasm) of the
 // prebuilt WebLLM model each one reuses, laid out the way WebLLM requests them: models/<id>/resolve/main/<file>.
 // Files are cloned (copy-on-write on APFS), so the 1.5 GB costs no extra disk there.
-// The students trained on DeepSeek's labels ship. The ones trained on Claude Sonnet's labels (export/<id>-q4f16_1-MLC)
-// stay in research for comparison only: Anthropic's terms forbid training models on Claude's outputs (docs/decisions.md).
+// The students were trained on DeepSeek V4.1 Flash's labels (docs/fine-tuning-results.md).
 const EXPORT = "research/data/export";
 for (const [id, m] of Object.entries(MODELS)) {
   const src = `${EXPORT}/${id}-deepseek-q4f16_1-MLC`;

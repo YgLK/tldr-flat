@@ -25,7 +25,7 @@ BUCKETS = [(0, 600), (600, 900), (900, 1300), (1300, 10_000)]
 
 
 def load(run: str) -> dict[str, np.ndarray]:
-    items = json.loads((RUNS / f"{run}-q4f16_1-MLC-webllm/bench.json").read_text())["runs"][0]["items"]
+    items = json.loads((RUNS / f"{run}-deepseek-q4f16_1-MLC-webllm/bench.json").read_text())["runs"][0]["items"]
     a = lambda k: np.array([i[k] for i in items], float)  # noqa: E731
     return {"P": a("promptTokens"), "O": a("outTokens"), "T": a("sec") * 1000, "pre": a("prefillTps"), "dec": a("decodeTps")}
 

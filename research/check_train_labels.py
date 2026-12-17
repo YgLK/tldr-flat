@@ -1,6 +1,6 @@
 """Check teacher label files in research/data/train against their input batches.
 
-Usage: python3 -I research/check_train_labels.py [teacher=sonnet]
+Usage: python3 -I research/check_train_labels.py [teacher=deepseek]
 Reports missing listings, malformed fields, and quotes or amounts that are not in the listing text.
 A listing passes when every amount it reports appears in its text or equals the price or czynsz field.
 """
@@ -23,7 +23,7 @@ def amount_found(v: int, text: str, price: float, field: float | None, rent: int
 
 
 def main() -> None:
-    teacher = sys.argv[1] if len(sys.argv) > 1 else "sonnet"
+    teacher = sys.argv[1] if len(sys.argv) > 1 else "deepseek"
     ok = bad = missing = amb = 0
     problems = []
     for out in sorted(DATA.glob(f"{teacher}_*.json")):

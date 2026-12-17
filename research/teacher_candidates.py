@@ -2,9 +2,8 @@
 
 Usage: python3 -I research/teacher_candidates.py <openrouter-key-file> <model[,model...]> [--limit N] [--workers N]
 
-Each model gets the same instructions the agent teachers had (research/data/train/TASK.md, adapted to one
-listing per call) with docs/extraction-spec.md in full as the system prompt, and returns the training-label
-format. Answers go to research/data/review/cand_<model>.json (resumable); scores follow review/compare.py:
+Each model gets the labeling instructions (research/data/train/TASK.md, adapted to one listing per call) with
+docs/extraction-spec.md in full as the system prompt, and returns the training-label format. Answers go to research/data/review/cand_<model>.json (resumable); scores follow review/compare.py:
 the 145 non-ambiguous test listings against research/data/testset_labels.json.
 
 Only third-party hosts serve the requests: the model makers' own APIs carry their own terms on top of the

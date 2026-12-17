@@ -134,12 +134,12 @@ class BuildDatasetTests(unittest.TestCase):
                 {"id": "4", "city": "krakow", "title": "Amb", "price": 2000, "czynsz_field": None, "description": "Cena 2000 lub 2500 zł."},
             ]
             (train_dir / "in_000.json").write_text(json.dumps(in_batch), encoding="utf-8")
-            sonnet = {
+            labels = {
                 "2": {"rent": 3000, "admin_status": "stated", "admin": 600, "extras": [], "metered": True, "deposit": None, "ambiguous": False, "quotes": ["Najem 3000 zł"]},
                 "3": {"rent": 2500, "admin_status": "stated", "admin": 500, "extras": [], "metered": False, "deposit": None, "ambiguous": False, "quotes": ["Najem 2500 zł"]},
                 "4": {"rent": 2000, "admin_status": "unknown", "admin": 0, "extras": [], "metered": False, "deposit": None, "ambiguous": True, "quotes": []},
             }
-            (train_dir / "sonnet_000.json").write_text(json.dumps(sonnet), encoding="utf-8")
+            (train_dir / "deepseek_000.json").write_text(json.dumps(labels), encoding="utf-8")
 
             summary = build_datasets(
                 train_dir=train_dir,

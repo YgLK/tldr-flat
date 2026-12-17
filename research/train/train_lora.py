@@ -1,7 +1,7 @@
 """LoRA fine-tuning for TLDR Flat's small browser student models (TRL + PEFT).
 
 Designed to run on a single Google Cloud GPU (L4 24GB, A100, or T4 with --qlora).
-Trains on assistant-only completion loss over research/data/sft/{train,val}.jsonl,
+Trains on assistant-only completion loss over research/data/sft_deepseek/{train,val}.jsonl,
 optionally merges the adapter for MLC/WebLLM compilation, and evaluates on test.jsonl.
 
 Usage:

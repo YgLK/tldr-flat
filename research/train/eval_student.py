@@ -1,4 +1,4 @@
-"""Evaluate a student model (or baseline / predictions file) on research/data/sft/test.jsonl.
+"""Evaluate a student model (or baseline / predictions file) on research/data/sft_deepseek/test.jsonl.
 
 Usage:
   # Naive baseline (price + czynsz_field, no GPU needed):

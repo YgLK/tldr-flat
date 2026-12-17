@@ -32,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 TRAIN_DIR = DATA / "train"
 LISTINGS_DIR = DATA / "listings"
-OUT_DIR = DATA / "sft"
+OUT_DIR = DATA / "sft_deepseek"
 
 STUDENT_SYSTEM = (
     "Extract monthly rental costs and deposit from a Polish OLX flat listing. "
@@ -304,7 +304,7 @@ def build_datasets(
     listings_dir: pathlib.Path = LISTINGS_DIR,
     testset_labels_path: pathlib.Path = DATA / "testset_labels.json",
     out_dir: pathlib.Path = OUT_DIR,
-    teacher: str = "sonnet",
+    teacher: str = "deepseek",
     agree_teacher: str | None = None,
     val_ratio: float = 0.05,
     seed: int = 20261215,
@@ -427,11 +427,11 @@ def build_datasets(
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--teacher", default="sonnet", help="Primary teacher prefix (default: sonnet)")
+    p.add_argument("--teacher", default="deepseek", help="Primary teacher prefix (default: deepseek)")
     p.add_argument("--agree-teacher", default=None, help="Optional second teacher prefix to filter disagreements (e.g. opus)")
     p.add_argument("--val-ratio", type=float, default=0.05, help="Validation split ratio (default: 0.05)")
     p.add_argument("--seed", type=int, default=20261215, help="Random seed for stratified split")
-    p.add_argument("--out-dir", type=pathlib.Path, default=OUT_DIR, help="Output directory (default: research/data/sft)")
+    p.add_argument("--out-dir", type=pathlib.Path, default=OUT_DIR, help="Output directory (default: research/data/sft_deepseek)")
     p.add_argument("--scrub-pii", action="store_true", help="Redact phone numbers and emails from text")
     p.add_argument("--allow-quote-mismatch", action="store_true", help="Keep rows whose amounts ground even if a quote isn't verbatim")
     args = p.parse_args()
