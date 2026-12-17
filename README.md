@@ -54,7 +54,17 @@ npm test            # node --test on the pure functions
 npm run typecheck
 ```
 
-Source layout: `src/domain.ts` (types), `src/olx-state.ts` (parses the page's inline state), `src/student.ts` (the models, their prompt, answer parsing and the grounding check), `src/costs.ts` (`monthlyTotal`), `src/offscreen.ts` (runs the model with WebLLM in a hidden extension page), `src/background.ts` (cache and routing), `src/cache.ts` (IndexedDB), `src/content.ts`, `src/options.ts`.
+| File | Role |
+|---|---|
+| `src/domain.ts` | Shared types |
+| `src/olx-state.ts` | Parses the listing state embedded in the OLX page |
+| `src/student.ts` | Model configs, prompt, answer parsing, and grounding check |
+| `src/costs.ts` | Sums fixed monthly costs (`monthlyTotal`) |
+| `src/offscreen.ts` | Runs WebLLM inside a hidden extension page |
+| `src/background.ts` | Request routing and caching |
+| `src/cache.ts` | IndexedDB cache |
+| `src/content.ts` | Badges, tooltip, and budget filter on OLX |
+| `src/options.ts` | Model picker UI |
 
 ## Docs
 

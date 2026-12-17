@@ -54,7 +54,17 @@ npm test            # node --test na czystych funkcjach
 npm run typecheck
 ```
 
-Układ kodu: `src/domain.ts` (typy), `src/olx-state.ts` (odczyt stanu osadzonego w stronie), `src/student.ts` (modele, ich prompt, odczyt odpowiedzi i sprawdzanie kwot), `src/costs.ts` (`monthlyTotal`), `src/offscreen.ts` (uruchamia model przez WebLLM w ukrytej stronie rozszerzenia), `src/background.ts` (pamięć podręczna i przekazywanie), `src/cache.ts` (IndexedDB), `src/content.ts`, `src/options.ts`.
+| Plik | Rola |
+|---|---|
+| `src/domain.ts` | Wspólne typy |
+| `src/olx-state.ts` | Odczyt stanu ogłoszeń osadzonego w stronie OLX |
+| `src/student.ts` | Modele, prompt, odczyt odpowiedzi i sprawdzanie kwot |
+| `src/costs.ts` | Sumowanie stałych kosztów (`monthlyTotal`) |
+| `src/offscreen.ts` | Uruchamianie WebLLM w ukrytej stronie rozszerzenia |
+| `src/background.ts` | Przekazywanie zapytań i pamięć podręczna |
+| `src/cache.ts` | Pamięć podręczna w IndexedDB |
+| `src/content.ts` | Znaczki, dymek i filtr budżetu na OLX |
+| `src/options.ts` | Wybór modelu w opcjach rozszerzenia |
 
 ## Dokumentacja
 
