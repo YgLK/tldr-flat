@@ -1,10 +1,13 @@
 # TLDR Flat
 
-**OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje `3 050 zł`.**
+OLX pokazuje 2 400 zł. W opisie jest +600 zł czynszu i +50 zł za internet. TLDR Flat pokazuje **3 050 zł**.
 
 Mały model AI działa w Twojej przeglądarce, czyta każde mieszkanie na stronie wyników OLX i wpisuje na jego kartę prawdziwy miesięczny koszt. Bez klucza API i bez serwera: nic nie opuszcza Twojego komputera.
 
-![Demo TLDR Flat pokazujące znaczki z prawdziwym kosztem miesięcznym, dymek z rozbiciem kosztów i cytatami pod Alt oraz filtr budżetu na OLX](docs/img/demo.gif)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/demo-dark.gif">
+  <img src="docs/img/demo-light.gif" width="880" alt="Demo TLDR Flat pokazujące znaczki z prawdziwym kosztem miesięcznym, dymek z rozbiciem kosztów i cytatami pod Alt oraz filtr budżetu na OLX">
+</picture>
 
 Rozszerzenie Chrome (Manifest V3) do wyszukiwania mieszkań na OLX.
 
