@@ -26,7 +26,7 @@ MODELS = {
         base_model="LiquidAI/LFM2.5-1.2B-Instruct",
         webllm_base="LFM2.5-1.2B-Instruct-q4f16_1-MLC",
         license="other",
-        license_extra="license_name: lfm1.0\nlicense_link: LICENSE",
+        license_extra="\nlicense_name: lfm1.0\nlicense_link: LICENSE",
         license_text="Licensed under the [LFM Open License v1.0](LICENSE), as the base model requires. It allows use, "
                      "modification and redistribution; commercial use is limited to organisations with less than "
                      "$10M annual revenue (section 5).",

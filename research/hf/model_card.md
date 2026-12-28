@@ -1,6 +1,5 @@
 ---
-license: $license
-$license_extra
+license: $license$license_extra
 base_model: $base_model
 language:
 - pl
@@ -21,15 +20,15 @@ tags:
 
 ## Results
 
-145 hand-labeled test listings from Warszawa, Wrocław, Gdańsk and Poznań, this 4-bit build in Chrome on an M4 Pro:
+145 test listings from Warszawa, Wrocław, Gdańsk and Poznań, this 4-bit build in Chrome on an M4 Pro. An LLM drafted the test labels and a person reviewed each one.
 
-| | This model | No model (price + czynsz field) | Teacher (DeepSeek V4.1 Flash) |
+| | This model | Baseline: regex rules | Teacher (DeepSeek V4.1 Flash) |
 |---|---|---|---|
-| Whole badge right (total, lower-bound flag and ⚡ flag) | $badge | 22.8% | 96.6% |
-| Monthly total right | $total | 64.8% | 98.6% |
+| Whole badge right (total, lower-bound flag, and metered flag) | $badge | 77.9% | 96.6% |
+| Monthly total right | $total | 85.5% | 98.6% |
 | Valid JSON | $valid | | |
 | Every amount found in the listing text | $grounded | | |
-| Time per listing (median / p95) | $latency | | |
+| Time per listing (median / p95) | $latency | about 1 ms | |
 
 Untrained, the base model gets $untrained of whole badges right with the full labeling rules in the prompt. The full write-up, including where the model is wrong: [fine-tuning results](https://github.com/YgLK/tldr-flat/blob/main/docs/fine-tuning-results.md).
 
@@ -107,6 +106,7 @@ The training data is not published: the listings contain landlords' names and ph
 
 - Polish OLX flat rental listings only. Other sites, other languages and sale listings are out of scope.
 - About 1 in $error_rate badges is wrong. The usual causes are borderline "usage-billed or not" wordings, seasonal admin fees, and listings that contradict themselves. Check every amount against the listing text before trusting it, as the extension does.
+- The test set is small (145 listings) and was used for several decisions, so the scores may be slightly optimistic.
 - Tested on one machine (M4 Pro). Slower GPUs will be slower.
 
 ## Changes from the base model and licence
