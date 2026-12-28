@@ -16,7 +16,7 @@ tags:
 
 # TLDR Flat: $name, 4-bit for WebLLM
 
-[$base_model](https://huggingface.co/$base_model), fine-tuned with LoRA to read a Polish OLX flat rental listing and return its monthly costs as JSON. It is the model inside [TLDR Flat](https://github.com/YgLK/tldr-flat), a Chrome extension that puts the real monthly cost (rent + czynsz + fixed extras) on every OLX rental card. It runs in the browser on WebGPU through [WebLLM](https://github.com/mlc-ai/web-llm); no listing leaves the machine.
+[$base_model](https://huggingface.co/$base_model), fine-tuned with LoRA to read a Polish OLX flat rental listing and return its monthly costs as JSON. It is an optional model in [TLDR Flat](https://github.com/YgLK/tldr-flat), a Chrome extension that puts the real monthly cost (rent + czynsz + fixed extras) on every OLX rental card. It runs in the browser on WebGPU through [WebLLM](https://github.com/mlc-ai/web-llm), so no listing leaves the machine.
 
 ## Results
 
