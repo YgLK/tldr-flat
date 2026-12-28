@@ -1,6 +1,6 @@
 # Fine-tuning a small model to read rental costs
 
-TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The proof of concept sent each listing to Claude Haiku through OpenRouter; the extension now runs a small fine-tuned model in the browser instead, with no API key and nothing leaving the machine. This document records how that model was made: how the data was labeled, which teacher labeled the training set, how the students were trained, and what training bought over regex rules.
+TLDR Flat asks a language model to read an OLX listing and return the monthly costs. The proof of concept sent each listing to Claude Haiku through OpenRouter. A small fine-tuned model that runs in the browser replaced it, so the extension needs no API key and no listing leaves the machine. The extension now uses regex rules by default and downloads the model only when the user asks for it. This document records how that model was made: how the data was labeled, which teacher labeled the training set, how the students were trained, and how much better they are than regex rules.
 
 The labeling rules are in [extraction-spec.md](extraction-spec.md); the decisions and their reasons, in order, are in [decisions.md](decisions.md). Every number below was measured on the same 145 listings.
 
@@ -9,10 +9,10 @@ The labeling rules are in [extraction-spec.md](extraction-spec.md); the decision
 | | Whole badge right | Total right | Per listing | 40-listing page | Download | Runs |
 |---|---|---|---|---|---|---|
 | OLX's own numbers (price + czynsz field) | 22.8% | 64.8% | – | – | – | – |
-| Baseline: regex rules on the description | 77.9% | 85.5% | 1 ms | – | – | Python |
+| Baseline: regex rules on the description (the extension's default) | 77.9% | 85.5% | 1 ms | – | – | Chrome (JavaScript) |
 | Best untrained small model (Qwen3 1.7B, long prompt) | 35.2% | 59.3% | 1.4 s | – | – | Mac (PyTorch) |
-| **Qwen3 1.7B + LoRA, 4-bit** | **89.7%** | **92.4%** | **1.07 s** | **43 s** | **939 MB** | **Chrome (WebGPU)** |
-| **LFM2.5 1.2B + LoRA, 4-bit** | **86.9%** | **91.7%** | **0.62 s** | **25 s** | **633 MB** | **Chrome (WebGPU)** |
+| **Qwen3 1.7B + LoRA, 4-bit** | **89.7%** | **92.4%** | **1.07 s** | **43 s** | **980 MB** | **Chrome (WebGPU)** |
+| **LFM2.5 1.2B + LoRA, 4-bit** | **86.9%** | **91.7%** | **0.62 s** | **25 s** | **663 MB** | **Chrome (WebGPU)** |
 | DeepSeek V4.1 Flash (the teacher, API) | 96.6% | 98.6% | – | – | – | API |
 
 - **Whole badge** is what the card shows: the total, whether it is a lower bound (`od`, formerly `+?`), and whether usage-billed utilities come on top (`metered`) all right.
@@ -21,13 +21,13 @@ The labeling rules are in [extraction-spec.md](extraction-spec.md); the decision
 - Without training, a small model is far below the rules (35.2%). With LoRA on 4 717 listings labeled by DeepSeek V4.1 Flash ($1.55), both students reach about 90% and run in the browser in under a second and a half per listing.
 - Almost every amount comes from the listing text: 98.6% for Qwen, 100% for LFM. LFM always returns valid JSON; Qwen did on 144 of 145, and the one exception (`"metered":0` instead of `false`) still gives the right badge in the extension.
 
-**LFM2.5 1.2B ships as the default; Qwen3 1.7B stays selectable.** Why, and the other decisions along the way: [decisions.md](decisions.md).
+**The regex rules are the default, and either model can be downloaded on the options page.** LFM2.5 1.2B is faster and uses the GPU less. Qwen3 1.7B scored slightly higher. [decisions.md](decisions.md) gives the reasons.
 
 | | Qwen3 1.7B | LFM2.5 1.2B |
 |---|---|---|
 | Whole badge | 89.7% (+3 points, 4 listings, within noise) | 86.9% |
 | Speed | 1.07 s per listing | **0.62 s** (1.7× faster) |
-| Download | 939 MB | **633 MB** |
+| Download | 980 MB | **663 MB** |
 | Licence | **Apache 2.0**, no limits | LFM Open License v1.0: Apache-style, but commercial use only for organisations under $10M annual revenue. A fine-tuned model must keep this licence. |
 
 ## Test set
@@ -120,17 +120,17 @@ The trained rows match the Colab results exactly. Per field after LoRA:
 | Metered | 97.9% | 93.8% |
 | Deposit | 98.6% | 98.6% |
 
-### What training bought
+### What training added
 
 - **Neither untrained model comes close to the regex rules**, even with every labeling rule in the prompt: 35.2% of badges at best, against 77.9%.
-- **Over the rules, training buys 9 points (LFM) and 12 points (Qwen)** in the 4-bit builds that ship, and fewer large errors ([below](#regex-baseline)).
+- **The trained models beat the rules by 9 points (LFM) and 12 points (Qwen)** in the 4-bit builds the extension uses. They also make fewer large errors ([below](#regex-baseline)).
 - **Qwen:** the whole badge rises from 35% with the best prompt to 92% after LoRA. LoRA is also 23% faster per listing, because the prompt is 2.5× shorter (TTFT 730 → 343 ms).
 - **LFM:** untrained, it produces nonsense: the listing's id as the admin fee, `"admin_status": "znany"`. After LoRA it gets 86.9% of badges right.
 - Both students always return valid JSON, and every amount they report comes from the text.
 
 ### Regex baseline
 
-`research/regex_baseline.py` finds every amount in the listing, gives it the closest label word (czynsz administracyjny, zaliczka, kaucja, miejsce postojowe…) and applies the spec's rules. An LLM wrote the rules and tuned them on the 4 717 training listings only. They were then checked on validation, frozen, and run on the test set.
+The rules (`src/rules.ts`, scored by `research/regex_baseline.py`) find every amount in the listing, give it the closest label word (czynsz administracyjny, zaliczka, kaucja, miejsce postojowe…) and apply the spec's rules. An LLM wrote the rules and tuned them on the 4 717 training listings only. They were then checked on validation, frozen, and run on the test set. They were first written in Python and later ported to TypeScript for the extension. The two versions give the same answers on all 145 test listings and differ on 11 of the other 4 963.
 
 | Split | Total | Whole badge |
 |---|---|---|
@@ -157,7 +157,7 @@ How far off the monthly total is, on the same listings:
 | Qwen3 1.7B (one unparsed answer left out) | 5 | 2 |
 
 - **What the model adds is mostly fewer large errors**, above all totals that make a flat look cheaper than it is.
-- **What it costs:** a 633 MB download and 0.62 s per listing, against about 1 ms for the regex. If about 78% of badges right is enough, the regex is the simpler choice.
+- **What it costs:** a 663 MB download and 0.62 s per listing, against about 1 ms for the regex. That is why the rules are the default and the model is optional.
 - **Agreement works as a confidence signal:** where LFM and the regex give the same badge (111 listings), it is right on 105. Where they differ (34), LFM is right on 21. Not used in the extension yet.
 - For LFM's total alone, the gap to the regex is within what chance could produce on 145 listings.
 - The regex misses seasonal fees ("latem 270 zł, zimą 450 zł"), what an amount includes ("w tym już prąd, internet"), prices per number of people, and several flats in one listing.
@@ -171,12 +171,12 @@ How far off the monthly total is, on the same listings:
 
 ## In the browser
 
-Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in Chrome on WebGPU (M4 Pro), on the same 145 listings and with the same one-sentence prompt. This is the setup the extension ships.
+Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in Chrome on WebGPU (M4 Pro), on the same 145 listings and with the same one-sentence prompt. This is the setup the extension uses once a model is downloaded.
 
 | Student (LoRA, 4-bit) | Total | Whole badge | Valid JSON | Grounded | Per listing (median / p95 / p99) | Prompt reading | Writing | Download |
 |---|---|---|---|---|---|---|---|---|
-| Qwen3 1.7B | **92.4%** | **89.7%** | 99.3% | 98.6% | 1 067 / 1 988 / 2 563 ms | 1 311 tok/s | 65 tok/s | 939 MB |
-| LFM2.5 1.2B | 91.7% | 86.9% | **100%** | **100%** | **624 / 1 018 / 1 273 ms** | 2 099 tok/s | 109 tok/s | **633 MB** |
+| Qwen3 1.7B | **92.4%** | **89.7%** | 99.3% | 98.6% | 1 067 / 1 988 / 2 563 ms | 1 311 tok/s | 65 tok/s | 980 MB |
+| LFM2.5 1.2B | 91.7% | 86.9% | **100%** | **100%** | **624 / 1 018 / 1 273 ms** | 2 099 tok/s | 109 tok/s | **663 MB** |
 
 - **4 bits cost at most 3 listings:**
   - Qwen drops from 91.7% to 89.7% whole badges and from 94.5% to 92.4% totals. One of those listings is the `"metered":0` answer, which the scorer rejects and the extension reads correctly.
@@ -186,7 +186,7 @@ Both students were merged, quantized to 4 bits (q4f16_1) and run with WebLLM in 
 
 ### Where the students are wrong
 
-The 4-bit builds that ship:
+The 4-bit builds the extension uses:
 
 - **Qwen (15 listings):**
   - 4 are `metered` calls in both directions. These are the same borderline wordings that were argued over while labeling.
@@ -204,7 +204,7 @@ The extension can catch an ungrounded amount without a model: an amount that doe
 
 ### In the extension
 
-The same 145 listings on one OLX search page served from a file, through the built extension as it ships: offscreen page, 256-token prompt chunks, grounding guard (see [decisions.md](decisions.md)). The background sends every listing at once and the model answers one at a time, so the gap between two answers is one listing's inference time.
+This test ran the built extension on one OLX search page, served from a file, with the same 145 listings. At the time the weights still shipped inside the extension. It includes the offscreen page, the 256-token prompt chunks and the grounding check (see [decisions.md](decisions.md)). The background sends every listing at once and the model answers one at a time, so the gap between two answers is one listing's inference time.
 
 | Student | p50 | p90 | p95 | p99 | Max | First badge | All 145 | Total | Whole badge |
 |---|---|---|---|---|---|---|---|---|---|
@@ -239,11 +239,11 @@ The bench first sent Qwen3's `enable_thinking: false` switch to every model. For
 
 ## Next
 
-1. ~~Pick the student~~ LFM2.5 1.2B is the default: in the user's own Chrome it was clearly faster and made the page lag less. Qwen stays selectable. The trade-offs were:
+1. ~~Pick the student~~ LFM2.5 1.2B was the default until the rules replaced it. In the user's own Chrome it was clearly faster and made the page lag less. Qwen stays selectable. The trade-offs were:
    - **LFM2.5 1.2B** if speed and download size matter most;
    - **Qwen3 1.7B** for the extra 3 points and the Apache 2.0 licence.
    - LFM's licence ([LFM Open License v1.0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct/blob/main/LICENSE)) allows use, fine-tuning and redistribution, and commercial use only below $10M annual revenue (§5). A published fine-tune must ship the licence, mark the changed files and keep the notices (§4). The repository could then be "code under MIT, model under the LFM Open License", but not fully open source in the OSI sense. Not legal advice.
-2. ~~Wire the student into the extension~~ Done: both students ship and the options page picks one (LFM by default). An amount not found in the listing is left out of the total and the badge shows `od`.
+2. ~~Wire the student into the extension~~ Done. The options page downloads either one and switches it on. An amount not found in the listing is left out of the total and the badge shows `od`.
 3. Measure on a slower machine than the M4 Pro.
 4. ~~Publish the students~~ Done: the 4-bit WebLLM builds are on Hugging Face ([LFM2.5 1.2B](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC), [Qwen3 1.7B](https://huggingface.co/YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC)) with model cards (`research/hf/upload.py`). The listing data stays private: it contains landlords' names and phone numbers.
 
@@ -261,7 +261,7 @@ python3 -I research/check_train_labels.py                                       
 python3 -I research/train/build_dataset.py                                                # SFT train/val/test JSONL in research/data/sft_deepseek
 # train on Colab (research/train/colab_train.ipynb) or any 24 GB GPU (research/train/README.md)
 research/train/eval_local.sh Qwen/Qwen3-1.7B qwen3-1.7b-deepseek                         # untrained short/long + trained, with latency
-python research/train/export_webllm.py qwen3-1.7b-deepseek                                # merge + 4-bit for WebLLM; the build ships export/<id>-deepseek-q4f16_1-MLC
+python research/train/export_webllm.py qwen3-1.7b-deepseek                                # merge + 4-bit for WebLLM; publish with research/hf/upload.py, then pin the new commit in src/student.ts
 node research/browser-bench/student.mjs qwen3-1.7b-deepseek-q4f16_1-MLC                   # 145 listings in Chrome
 uv run --with matplotlib python research/train/plot_loss.py
 ```

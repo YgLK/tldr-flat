@@ -1,23 +1,23 @@
 # Extraction spec
 
-This document defines every fact TLDR Flat shows about a listing, who produces it, and the rules for getting it right. The teacher prompt, the labeling page, the scorer, and the student model all follow it. When a rule changes, change it here first, then in every file listed under [Where each rule lives](#where-each-rule-lives).
+This document defines every fact TLDR Flat shows about a listing, who produces it, and the rules for getting it right. The teacher prompt, the labeling page, the scorer, the regex rules, and the student model all follow it. When a rule changes, change it here first, then in every file listed under [Where each rule lives](#where-each-rule-lives).
 
 ## Fields
 
 | Field | Meaning | Produced by | In the monthly total |
 |---|---|---|---|
-| `rent` | Base rent paid to the owner (odstępne, czynsz najmu, cena najmu) | Model | Yes |
-| `admin_status` | `stated`, `none`, or `unknown` | Model | Decides whether `admin` counts |
-| `admin` | Admin fee in zł (czynsz administracyjny, opłaty administracyjne, czynsz do spółdzielni) | Model | Yes, when `admin_status` is `stated` |
-| `extras` | Other fixed, mandatory monthly payments, as a list of amounts | Model | Yes |
-| `metered` | The listing says some costs are paid by usage | Model | No. Shown as `⚡` |
-| `deposit` | Kaucja in zł, one-time and refundable | Model | No. Shown in the tooltip |
+| `rent` | Base rent paid to the owner (odstępne, czynsz najmu, cena najmu) | Rules or model | Yes |
+| `admin_status` | `stated`, `none`, or `unknown` | Rules or model | Decides whether `admin` counts |
+| `admin` | Admin fee in zł (czynsz administracyjny, opłaty administracyjne, czynsz do spółdzielni) | Rules or model | Yes, when `admin_status` is `stated` |
+| `extras` | Other fixed, mandatory monthly payments, as a list of amounts | Rules or model | Yes |
+| `metered` | The listing says some costs are paid by usage | Rules or model | No. Shown as `⚡` |
+| `deposit` | Kaucja in zł, one-time and refundable | Rules or model | No. Shown in the tooltip |
 | Lease length | Minimum lease in months, or "long-term" | Rule: `src/lease.ts` | No. Shown in the tooltip |
 | `price`, `rentField`, coordinates | OLX's own structured data | OLX page state: `src/olx-state.ts` | `price` is the fallback for `rent` |
 
 The monthly total is `rent + (admin if stated) + sum(extras)`. The code computes it in `monthlyTotal` (`src/costs.ts`). The model never adds numbers.
 
-Every amount the model returns must appear in the listing (`amountInText` in `src/student.ts`, the same check as the "grounded" score). One that does not is left out of the total and the badge shows the total as a lower bound (`od …`); a rent that is not in the text falls back to the price.
+Every amount the model returns must appear in the listing (`amountInText` in `src/costs.ts`, the same check as the "grounded" score). The extension leaves out an amount that does not, and the badge then shows the total as a lower bound (`od …`). If the rent is not in the text, the extension uses the price.
 
 The badge shows the total with these flags:
 
@@ -128,7 +128,8 @@ Regex rules extract these facts because listings phrase them in a few fixed ways
 | Test-set second opinion | An LLM | Disagreement flags and deposits | Yes, flags only |
 | Test-set labels | A human, confirming or correcting each draft on the labeling page | `testset_labels.json`, the answer key | Yes |
 | Training labels | The teacher, chosen by its score on the test set | Labels for about 5 000 listings | No |
-| Student | Qwen3 1.7B or LFM2.5 1.2B, fine-tuned with LoRA ([results](fine-tuning-results.md)) | The short answer, in the browser on WebGPU | No |
+| Regex rules, the default | Written by an LLM, tuned on the training labels ([results](fine-tuning-results.md#regex-baseline)) | The short answer, in the page | No |
+| Student, optional | Qwen3 1.7B or LFM2.5 1.2B, fine-tuned with LoRA ([results](fine-tuning-results.md)) | The short answer, in the browser on WebGPU | No |
 
 Training labels go through a filter before training. The filter drops an answer when a number it reports does not appear in the listing text.
 
@@ -138,20 +139,21 @@ Update all of these when a rule changes:
 
 - `docs/extraction-spec.md`: this document, the source of truth.
 - The training labels (`research/data/train/TASK.md`) and a retrained student: the extension's model learned the rules from them; its prompt (`src/student.ts`) is one sentence and must not change.
-- `src/student.ts`: answer parsing and the grounding check; `src/costs.ts`: `monthlyTotal`.
+- `src/rules.ts`: the regex rules, scored by `research/regex_baseline.py`. Tune them on the training and validation splits only.
+- `src/costs.ts`: the grounding check (`toCosts`) and `monthlyTotal`.
 - `research/prompts.py` and its port `research/browser-bench/teacher-prompt.ts`: the full teacher prompt for evals and drafts.
 - `research/browser-bench/simple.mjs`: the short-answer prompt, examples, and schema.
 - `research/label_template.html`: the hints on the labeling page.
 - `src/lease.ts`: the lease-length rule.
 
-The extension caches each answer under a hash of the listing text, price, fee field, model with its revision, and prompt (`src/cache.ts`). New weights (bump `revision` in `src/student.ts`) re-extract each listing once, the next time it is shown.
+The extension caches each model answer under a hash of the listing text, price, fee field, model with its commit on Hugging Face, and prompt (`src/cache.ts`). When the weights change (a new `commit` in `src/student.ts`), the user has to download them again. The model then reads each listing again the next time it is shown.
 
 ## Status
 
 | Item | State |
 |---|---|
-| `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped: the fine-tuned student runs in the browser |
+| `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped: by the regex rules, or by the fine-tuned student once downloaded |
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
-| Student model | Trained and shipped; LFM2.5 1.2B by default, Qwen3 1.7B selectable |
+| Student model | Trained; LFM2.5 1.2B and Qwen3 1.7B can be downloaded on the options page |
 | Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English, 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |

@@ -2,7 +2,7 @@
 
 ### The real monthly cost of every OLX rental, computed locally in your browser.
 
-Chrome MV3 · Local WebGPU model · No API key, no server
+Chrome MV3 · Instant rules, optional local WebGPU model · No API key, no server
 
 OLX is a large Polish classifieds site. Its rental prices often leave out the monthly admin fee (*czynsz*) and other fixed costs.
 
@@ -15,13 +15,16 @@ OLX is a large Polish classifieds site. Its rental prices often leave out the mo
 
 ## How it works
 
-OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder while the real fees sit in the description. TLDR Flat runs a small fine-tuned language model locally in Chrome (WebGPU) on each listing, drops any amount not actually present in the text, and puts the fixed monthly cost on the card.
+The "Czynsz (dodatkowo)" field on OLX is often missing or holds a `0` or `1 zł` placeholder, while the real fees are in the description. TLDR Flat reads the description, drops any amount that is not in the text, and puts the fixed monthly cost on the card.
+
+By default, regex rules read the description in about 1 ms per listing. On the options page you can download a small language model that I fine-tuned for this task. It is more accurate and runs locally in Chrome on WebGPU.
 
 | UI | Meaning |
 |---|---|
 | `3 950 zł` | Full fixed monthly cost: rent + stated admin fee + mandatory extras |
 | `od 3 950 zł` | Lower bound (amber): admin fee not stated, or an unverified amount was dropped |
 | `⚡` | Additional utilities billed by usage (not in the total) |
+| Grey `3 950 zł …` | The rules' answer, shown while a downloaded model is still working |
 | **Hover / `Alt`** | Itemized breakdown, deposit, and lease length; hold `Alt` for listing quotes ([all states](docs/badge.md)) |
 | **Budget filter** | Flats above your monthly limit grey out and drop to the bottom; remembered across pages |
 
@@ -32,45 +35,41 @@ I fine-tuned two small models with LoRA on 4 717 listings labeled by DeepSeek V4
 | | Monthly total right | Whole badge right | Median time per listing |
 |---|---|---|---|
 | OLX's own numbers (price + czynsz field) | 64.8% | 22.8% | – |
-| No model (tuned regex rules on the description) | 85.5% | 77.9% | 1 ms |
+| Regex rules on the description (default) | 85.5% | 77.9% | 1 ms |
 | Best untrained small model (Qwen3 1.7B, long prompt) | 59.3% | 35.2% | – |
-| **LFM2.5 1.2B, fine-tuned (default)** | **91.7%** | **86.9%** | **0.62 s** |
+| **LFM2.5 1.2B, fine-tuned** | **91.7%** | **86.9%** | **0.62 s** |
 | Qwen3 1.7B, fine-tuned | 92.4% | 89.7% | 1.07 s |
 | DeepSeek V4.1 Flash (the teacher, via API) | 98.6% | 96.6% | – |
 
-**Is the model worth it?** For this extension alone, the regex would probably be enough: it's instant and needs no 600+ MB download. I built the model to see how far a small fine-tuned LLM could go in the browser. What it adds is mostly fewer large errors: LFM's total is off by more than 100 zł on 7 of the 145 listings, the regex's on 18.
+**Is the model worth it?** For most people the regex is probably enough. It takes 1 ms and needs no 600+ MB download, so it is the default. I built the model to see how far a small fine-tuned LLM could go in the browser. Its main gain is fewer large errors. LFM's total is off by more than 100 zł on 7 of the 145 listings, and the regex's total on 18.
 
 "Whole badge" means the total, the `od` marker and the `⚡` are all right. With 145 listings, the gap between the two fine-tuned models is within noise. Method, error analysis and caveats: [fine-tuning results](docs/fine-tuning-results.md).
 
 ## Install
 
-Requires Chrome 124+ with WebGPU. The extension's UI is in Polish.
+Requires Chrome 124+. The extension's UI is in Polish.
 
-1. Download the model weights from Hugging Face ([LFM2.5 1.2B](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC), 663 MB; [Qwen3 1.7B](https://huggingface.co/YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC), 984 MB; either one is enough):
-   ```sh
-   pip install -U huggingface_hub
-   hf download YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC --local-dir research/data/export/lfm2.5-1.2b-deepseek-q4f16_1-MLC
-   hf download YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC --local-dir research/data/export/qwen3-1.7b-deepseek-q4f16_1-MLC
-   ```
-2. Build the extension (copies the weights and downloads WebLLM's compiled library once per model):
+1. Build the extension (downloads WebLLM's compiled libraries once, 13 MB):
    ```sh
    npm install
    npm run build
    ```
-3. Open `chrome://extensions`, enable Developer mode, click "Load unpacked", and select `dist/`.
-4. Open an OLX flat rental search under `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/` (sales and mixed pages are left alone).
-5. Optional: pick the model on the options page: LFM2.5 1.2B (default, ~0.6 s/listing, lighter) or Qwen3 1.7B (slightly more accurate, ~1 s/listing).
+2. Open `chrome://extensions`, enable Developer mode, click "Load unpacked", and select `dist/`.
+3. Open an OLX flat rental search under `https://www.olx.pl/nieruchomosci/mieszkania/wynajem/`. The extension does nothing on pages that include flats for sale.
+4. Optional: download a model on the extension's options page. This needs WebGPU. Keep the page open until the download finishes. The model then switches on. You can delete it or go back to the rules at any time.
+   - [LFM2.5 1.2B](https://huggingface.co/YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC): 663 MB, about 0.6 s per listing, uses the GPU less
+   - [Qwen3 1.7B](https://huggingface.co/YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC): 980 MB, about 1 s per listing, scored slightly higher on the test set
 
 ## Privacy
 
-Nothing leaves the browser. The model runs locally and the weights ship inside the extension; results are cached in the browser's IndexedDB. No analytics, no servers, no API key.
+Listings never leave the browser. The rules and the models both run locally, and the extension caches the models' answers in its own storage. It contacts Hugging Face only to download a model you asked for. It has no analytics, no server and no API key.
 
 ## Limits
 
 - Listings come from the state OLX embeds in the page. After client-side navigation (pagination, filters) the extension fetches the new page's HTML to read it again.
 - The test set is small, so the scores may be slightly optimistic.
-- The model gets the whole badge right on about 88% of listings (LFM; Qwen about 90%). The grounding check proves an amount is in the listing, not that it is the right one.
-- The model loads a few seconds after the first listing; it is unloaded after 10 idle minutes to free GPU memory. It shares the GPU with Chrome's drawing of the page, so it waits while you scroll or type.
+- The rules get the whole badge right on about 78% of listings, LFM on about 87% and Qwen on about 90%. The extension checks that each amount is in the listing, but it cannot tell whether it is the right one.
+- A model takes a few seconds to load for the first listing. The extension closes it after 10 idle minutes to free GPU memory. Chrome draws the page on the same GPU, so the model waits while you scroll or type.
 
 ## Development
 
@@ -83,13 +82,18 @@ npm run typecheck
 |---|---|
 | `src/domain.ts` | Shared types |
 | `src/olx-state.ts` | Parses the listing state embedded in the OLX page |
-| `src/student.ts` | Model configs, prompt, answer parsing, and grounding check |
-| `src/costs.ts` | Sums fixed monthly costs (`monthlyTotal`) |
-| `src/offscreen.ts` | Runs WebLLM inside a hidden extension page |
-| `src/background.ts` | Request routing and caching |
-| `src/cache.ts` | IndexedDB cache |
-| `src/content.ts` | Badges, tooltip, and budget filter on OLX |
-| `src/options.ts` | Model picker UI |
+| `src/rules.ts` | The regex rules, used by default |
+| `src/student.ts` | Model settings, prompt, and answer format |
+| `src/costs.ts` | Checks an answer against the listing (`toCosts`) and sums the fixed monthly costs (`monthlyTotal`) |
+| `src/offscreen.ts` | Runs a model with WebLLM inside a hidden extension page |
+| `src/weights.ts` | Downloads and deletes the weights |
+| `src/settings.ts` | Which extractor is on and which models are downloaded |
+| `src/background.ts` | Sends listings to the model and caches its answers |
+| `src/cache.ts` | Cache of the models' answers |
+| `src/content.ts` | Badges on OLX |
+| `src/tooltip.ts` | The breakdown shown on hover |
+| `src/budget.ts` | The budget bar and filter |
+| `src/options.ts` | Options page: pick, download and delete models |
 
 ## Docs
 

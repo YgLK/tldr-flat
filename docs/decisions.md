@@ -1,6 +1,6 @@
 # Decisions
 
-How TLDR Flat got from an API proof of concept to a fine-tuned model running in the browser, and why each choice was made. Each entry is a short decision record: the situation, the decision, the reason, and what it costs. Accuracy and speed figures come from [fine-tuning-results.md](fine-tuning-results.md); the labeling rules are in [extraction-spec.md](extraction-spec.md).
+TLDR Flat started as a proof of concept on an API and moved to a fine-tuned model running in the browser. It now uses regex rules by default, with the model as an option. Each entry below records one choice: the situation, the decision, the reason, and what it costs. Accuracy and speed figures come from [fine-tuning-results.md](fine-tuning-results.md); the labeling rules are in [extraction-spec.md](extraction-spec.md).
 
 ## Timeline
 
@@ -16,6 +16,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 | 2026-12-16 | Student wired into the extension, OpenRouter removed | [16](#16-weights-ship-inside-the-extension), [17](#17-the-model-runs-in-an-offscreen-document), [18](#18-grounding-guard-in-the-extension) |
 | 2026-12-16 | LFM by default, page kept smooth while the model runs | [19](#19-lfm-as-the-default), [20](#20-keep-the-page-smooth-while-the-model-runs) |
 | 2026-12-28 | Regex baseline measured, after the fact | [22](#22-a-regex-baseline-measured-last) |
+| 2026-12-29 | Rules by default, models downloaded on request | [23](#23-rules-by-default-the-model-on-request) |
 
 ## Extension
 
@@ -35,7 +36,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 ### 3. Every amount must be in the listing
 
 - **Context:** a language model can invent a number that looks plausible.
-- **Decision:** the proof of concept required a verbatim quote for each amount and dropped any whose quote was not in the listing. The student has no quotes (see [10](#10-a-compact-answer-from-a-one-sentence-prompt)), so the same idea became a grounding check: the amount's digits must appear in the listing text (`amountInText` in `src/student.ts`).
+- **Decision:** the proof of concept required a verbatim quote for each amount and dropped any whose quote was not in the listing. The student has no quotes (see [10](#10-a-compact-answer-from-a-one-sentence-prompt)), so the same idea became a grounding check: the amount's digits must appear in the listing text (`amountInText` in `src/costs.ts`).
 - **Cost:** proves the number is in the listing, not that it is the right one.
 
 ### 4. API model for the proof of concept
@@ -95,7 +96,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 ### 12. Two students: Qwen3 1.7B and LFM2.5 1.2B
 
 - **Why these two:** both have a prebuilt WebLLM model library (see [13](#13-own-4-bit-converter-reuse-webllms-compiled-libraries)) and are small enough for a browser.
-- **Result:** after LoRA and 4-bit, Qwen gets 92.4% of totals and 89.7% of whole badges right in Chrome, and LFM 91.7% and 86.9%: a 4-listing gap that is within noise. LFM is 1.7× faster (0.62 s vs 1.07 s per listing) and a third smaller (633 MB vs 939 MB).
+- **Result:** after LoRA and 4-bit, Qwen gets 92.4% of totals and 89.7% of whole badges right in Chrome, and LFM 91.7% and 86.9%: a 4-listing gap that is within noise. LFM is 1.7× faster (0.62 s vs 1.07 s per listing) and a third smaller (663 MB vs 980 MB).
 - **Licence:** Qwen3 is Apache 2.0. LFM's licence allows commercial use only below $10M annual revenue, and a fine-tune must keep it.
 
 ### 13. Own 4-bit converter, reuse WebLLM's compiled libraries
@@ -117,6 +118,8 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Cost:** the IndexedDB name changed, so cached answers from before were dropped once.
 
 ### 16. Weights ship inside the extension
+
+*Replaced by [23](#23-rules-by-default-the-model-on-request): the weights are now downloaded on request.*
 
 - **Decision:** the build copies both students and their WebLLM libraries into `dist/models/<id>/resolve/main/` (copy-on-write clones, so no extra disk on APFS). OpenRouter, the API key and the spend tracking are removed.
 - **Why:** nothing leaves the browser and the extension downloads nothing at run time. WebLLM normally caches downloads with the Cache API, which refuses `chrome-extension://` URLs, and caching files that are already local would only copy them. `src/offscreen.ts` hands WebLLM a cache that reads the bundled files directly.
@@ -140,6 +143,8 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Why:** a wrong total is worse than an incomplete one the badge admits to. On the test set 98.6% (Qwen) and 100% (LFM) of answers pass the check.
 
 ### 19. LFM as the default
+
+*Replaced by [23](#23-rules-by-default-the-model-on-request): the rules are now the default.*
 
 - **Decision:** LFM2.5 1.2B is the default; Qwen3 1.7B stays selectable on the options page.
 - **Why:** in the user's own Chrome, LFM was clearly faster and made the page lag less. The accuracy gap is within noise (see [12](#12-two-students-qwen3-17b-and-lfm25-12b)).
@@ -166,6 +171,17 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Decision:** have an LLM write regex rules for the same task (`research/regex_baseline.py`), tune them on the training listings only, freeze them, and run them once on the test set. They get 77.9% of badges right, against 86.9% for LFM and 89.7% for Qwen.
 - **Consequence:** the model stays, mainly because it makes fewer large errors: 7 totals off by more than 100 zł, against 18. Rules would be a reasonable first version, with no download, but about 200 lines of dense patterns are hard to read and to extend.
 - **In hindsight:** this should have come before any training, as the number to beat.
+
+### 23. Rules by default, the model on request
+
+- **Context:** the regex rules get 77.9% of badges right in about 1 ms, with nothing to download ([22](#22-a-regex-baseline-measured-last)). LFM gets 86.9% and Qwen 89.7%, but they are downloads of 663 MB and 980 MB and keep the GPU busy. That is too much to ask of everyone before the first badge.
+- **Decision:** the content script runs the rules (`src/rules.ts`). On the options page the user can download a model from Hugging Face, and the extension then uses that model. The badge shows the rules' answer in grey until the model answers. If the model fails, the rules' answer stays.
+- **Budget filter:** it uses the rules' total when no model is on. With a model on, it uses OLX's own numbers until the model answers.
+- **Download:** the options page fetches the files into WebLLM's caches, so it has to stay open. An interrupted download continues from the files already there. The URL names a fixed commit, so a later push to the repository cannot change what the extension downloads. The first version downloaded in the hidden page and kept going after the options tab was closed. That needed extra messages between the options page, the background worker and the hidden page, which was too much code for the benefit.
+- **One hidden page per model:** the page runs the model named in its URL. It closes when idle or when the user goes back to the rules, which frees the GPU memory. The background worker sends it one listing at a time, so this replaces the shared page creation described in [17](#17-the-model-runs-in-an-offscreen-document).
+- **Not downloaded:** each model's compiled library (wasm) is code, and Chrome does not let an extension load code from outside. Both libraries stay in the build (13 MB).
+- **One set of rules:** the Python version is gone. `research/regex_baseline.py` now scores `src/rules.ts` itself, and the test score is the same.
+- **Consequence:** the build shrinks from 1.6 GB to 20 MB. By default 22% of badges have something wrong, against 13% with LFM.
 
 ## Not done (yet)
 

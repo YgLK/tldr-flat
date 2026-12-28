@@ -1,6 +1,6 @@
 # What the badge and tooltip show
 
-Each listing card gets a badge under the price. Hovering over it opens a tooltip with the breakdown. The examples below were made by running the extension's own code (`parseStudent` in `src/student.ts`, `describeCosts` in `src/badge.ts`, `leaseTerms` in `src/lease.ts`) on short listing texts and model answers. The tooltip is shown here as text. In the browser the amounts are aligned right, headings are small grey capitals and warnings are yellow.
+Each listing card gets a badge under the price. Hovering over it opens a tooltip with the breakdown. The examples below come from running the extension's own code on short listing texts and model answers: `toCosts` in `src/costs.ts`, `describeCosts` in `src/badge.ts` and `leaseTerms` in `src/lease.ts`. The rules' answers go through the same code. The tooltip is shown here as text. In the browser the amounts are aligned right, headings are small grey capitals and warnings are yellow.
 
 ## The badge
 
@@ -9,8 +9,9 @@ Each listing card gets a badge under the price. Hovering over it opens a tooltip
 | `3 350 zł` | green | Full fixed monthly cost: rent + admin fee + fixed extras |
 | `3 350 zł ⚡` | green | As above, plus utilities billed by usage that are not in the total |
 | `od 2 700 zł` | amber | A lower bound: the admin fee is not stated, or an amount the model gave is not in the listing and was left out |
-| `2 700 zł + 650 zł …` | grey | The model has not answered yet: OLX's price plus its "Czynsz (dodatkowo)" field |
-| `2 700 zł ?` | red | The model failed; the tooltip says why |
+| `3 350 zł …` | grey | A model is switched on and has not answered yet. The amount is what the rules found |
+
+If the model fails, the rules' badge gets its usual colour back, and the tooltip says why the model did not answer.
 
 ## Tooltip lines
 
@@ -20,6 +21,8 @@ Each listing card gets a badge under the price. Hovering over it opens a tooltip
 | `Czynsz admin.` | Always. An amount, `brak lub wliczony` (no admin fee, or it is in the rent) or `nie podano` in yellow (not stated) |
 | `Stała opłata` | Once for each fixed monthly extra: ryczałt, zaliczka, a separate waste fee, internet, parking tied to the flat |
 | `Razem` / `Co najmniej` | The total. `Co najmniej` when the badge says `od` |
+| `Wstępny wynik z reguł. Model jeszcze liczy…` | First line of a grey badge's tooltip |
+| `Wynik z reguł, bo model nie odpowiedział: …` | The model failed. The reason follows |
 | `Pominięto … (brak w ogłoszeniu)` | The model gave an amount the listing does not contain. It is not in the total |
 | `⚡ + media wg zużycia` | Some utilities are billed by usage |
 | `JEDNORAZOWO` / `Kaucja` | The listing states a deposit |
