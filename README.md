@@ -27,7 +27,7 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder w
 
 ## Results
 
-Two small models were fine-tuned with LoRA on 4 717 listings labeled by DeepSeek V4.1 Flash. Scores are on 145 hand-labeled listings that were kept out of training. The fine-tuned rows are the 4-bit builds running in Chrome on an M4 Pro.
+I fine-tuned two small models with LoRA on 4 717 listings labeled by DeepSeek V4.1 Flash, then tested them on 145 other listings I labeled by hand. The fine-tuned models ran in Chrome on an M4 Pro, quantized to 4 bits.
 
 | | Monthly total right | Whole badge right | Median time per listing |
 |---|---|---|---|
