@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "TLDR Flat",
-  "version": "0.2.0",
-  "description": "Pokazuje prawdziwy miesięczny koszt mieszkań w wynikach wyszukiwania OLX. Model działa lokalnie w przeglądarce.",
+  "version": "0.3.0",
+  "description": "Pokazuje prawdziwy miesięczny koszt mieszkań w wynikach wyszukiwania OLX. Liczy go lokalnie, w przeglądarce.",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "offscreen"
   ],
   "background": {

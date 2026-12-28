@@ -1,9 +1,10 @@
 import { cacheKey, getCosts, putCosts } from "./cache.ts";
 import { parseModelJson } from "./costs.ts";
 import type { Listing } from "./domain.ts";
-import type { OffscreenReply, OffscreenRequest, Reply, Request } from "./messages.ts";
-import { loadSettings } from "./settings.ts";
-import { MODELS, STUDENT_SYSTEM, parseStudent } from "./student.ts";
+import type { DownloadState, OffscreenReply, OffscreenRequest, Reply, Request } from "./messages.ts";
+import { ACTIVE_KEY, addDownloaded, loadSettings } from "./settings.ts";
+import { MODELS, STUDENT_SYSTEM, parseStudent, type ModelId } from "./student.ts";
+import { deleteWeights } from "./weights.ts";
 
 // Every listing awaits the same creation: hasDocument() turns true as soon as creation starts, before the
 // page's script has registered its listener, so checking it per listing let messages reach no one.
@@ -25,16 +26,19 @@ function ensureOffscreen(): Promise<void> {
 }
 
 /** The page may still be loading (a worker restarted during its creation) or gone: check again and retry for up to 5 s. */
-async function askModel(req: OffscreenRequest): Promise<OffscreenReply> {
+async function askOffscreen(req: OffscreenRequest): Promise<OffscreenReply> {
   for (let attempt = 0; ; attempt++) {
+    // A listing still on its way when the user deletes the model must not make WebLLM download it again.
+    if (req.type === "extract" && (await loadSettings()).active !== req.model) throw new Error("model wyłączony");
     await ensureOffscreen();
-    try {
-      return await chrome.runtime.sendMessage(req);
-    } catch (e) {
-      if (attempt >= 20 || !String(e).includes("Receiving end does not exist")) throw e;
-      ready = null;
-      await new Promise((r) => setTimeout(r, 250));
-    }
+    const reply = await chrome.runtime.sendMessage<OffscreenRequest, OffscreenReply | undefined>(req).catch((e: unknown) => {
+      if (!String(e).includes("Receiving end does not exist")) throw e;
+    });
+    // Also undefined when only an open options page heard the message.
+    if (reply) return reply;
+    if (attempt >= 20) throw new Error("strona modelu nie odpowiada");
+    ready = null;
+    await new Promise((r) => setTimeout(r, 250));
   }
 }
 
@@ -48,11 +52,12 @@ function track<T>(p: Promise<T>): Promise<T> {
 
 async function handle(listing: Listing): Promise<Reply> {
   try {
-    const { model } = await loadSettings();
-    const key = await cacheKey(listing, `${model}@${MODELS[model].revision}`, STUDENT_SYSTEM);
+    const { active: model } = await loadSettings();
+    if (model === null) throw new Error("model wyłączony");
+    const key = await cacheKey(listing, `${model}@${MODELS[model].commit}`, STUDENT_SYSTEM);
     const hit = await getCosts(key);
     if (hit) return { status: "ok", costs: hit };
-    const reply = await askModel({ target: "offscreen", model, listing });
+    const reply = await askOffscreen({ target: "offscreen", type: "extract", model, listing });
     if (reply.status === "error") return reply;
     const costs = parseStudent(parseModelJson(reply.text), listing);
     await putCosts(key, costs);
@@ -62,8 +67,30 @@ async function handle(listing: Listing): Promise<Reply> {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg: Request, _sender, sendResponse) => {
-  if (msg?.type !== "extract") return false;
-  void track(handle(msg.listing)).then(sendResponse);
-  return true;
+const reportFailure = (model: ModelId) => (e: unknown) => {
+  const message = e instanceof Error ? e.message : String(e);
+  void chrome.runtime.sendMessage({ type: "download-state", model, state: "error", message } satisfies DownloadState).catch(() => {});
+};
+
+chrome.runtime.onMessage.addListener((msg: Request | DownloadState, _sender, sendResponse) => {
+  if (msg?.type === "extract") {
+    void track(handle(msg.listing)).then(sendResponse);
+    return true;
+  }
+  // The download runs in the offscreen page and reports back by message, so it outlives both the options page
+  // and this worker, which Chrome stops after 5 minutes on one request.
+  if (msg?.type === "download") {
+    askOffscreen({ target: "offscreen", type: "download", model: msg.model }).catch(reportFailure(msg.model));
+  } else if (msg?.type === "download-state" && msg.state === "done") {
+    void track(addDownloaded(msg.model).then(() => deleteWeights(msg.model, { keepCurrent: true })));
+  }
+  return false;
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !(ACTIVE_KEY in changes)) return;
+  void loadSettings().then(({ active }) =>
+    // No offscreen page means no work to drop.
+    chrome.runtime.sendMessage({ target: "offscreen", type: "active-model", model: active } satisfies OffscreenRequest).catch(() => {}),
+  );
 });

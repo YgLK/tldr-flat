@@ -1,30 +1,34 @@
 import { FIELD_QUOTE, PRICE_QUOTE, type Amount, type Costs, type Listing } from "./domain.ts";
 
 /**
- * The fine-tuned students the extension can run in the browser (docs/fine-tuning-results.md).
- * `base` is the prebuilt WebLLM model whose compiled library (wasm) each one reuses; the build
- * copies the weights to dist/models/<id>/. Bump `revision` when the weights change: it is part of the cache key.
+ * The fine-tuned students the extension can run in the browser (docs/fine-tuning-results.md), once the user
+ * downloads one on the options page. The weights come from `repo` on Hugging Face at `commit`, which is also part
+ * of the cache key. `base` is the prebuilt WebLLM model whose compiled library (wasm) each one reuses; the build
+ * copies it to dist/lib/<id>.wasm, because an extension may not download code.
  */
 export const MODELS = {
   "lfm2.5-1.2b": {
-    label: "LFM2.5 1.2B: szybszy i mniej obciąża przeglądarkę, ok. 0,6 s na ogłoszenie, 633 MB (domyślny)",
+    label: "LFM2.5 1.2B",
+    repo: "YgLK100/tldr-flat-lfm2.5-1.2b-q4f16_1-MLC",
+    commit: "fb1a2b4c3543ae0c9a72a81f3a29bd4c159e1667",
+    megabytes: 663,
     base: "LFM2.5-1.2B-Instruct-q4f16_1-MLC",
     // LFM has no thinking switch; sending Qwen's breaks its answers.
     thinkingSwitch: false,
-    revision: "lora-2-deepseek",
   },
   "qwen3-1.7b": {
-    label: "Qwen3 1.7B: odrobinę dokładniejszy, ok. 1 s na ogłoszenie, 939 MB",
+    label: "Qwen3 1.7B",
+    repo: "YgLK100/tldr-flat-qwen3-1.7b-q4f16_1-MLC",
+    commit: "4deda926d089dce97430a9b3bd9363d0a891e96f",
+    megabytes: 984,
     base: "Qwen3-1.7B-q4f16_1-MLC",
     // Trained with the chat template's empty <think></think> block (enable_thinking=False).
     thinkingSwitch: true,
-    revision: "lora-2-deepseek",
   },
 } as const;
 
 export type ModelId = keyof typeof MODELS;
-export const DEFAULT_MODEL: ModelId = "lfm2.5-1.2b";
-export const isModelId = (x: unknown): x is ModelId => typeof x === "string" && x in MODELS;
+export const isModelId = (x: unknown): x is ModelId => typeof x === "string" && Object.hasOwn(MODELS, x);
 
 /** The system prompt the students were trained on (STUDENT_SYSTEM in research/train/build_dataset.py). Do not edit. */
 export const STUDENT_SYSTEM =

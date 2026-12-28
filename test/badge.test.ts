@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { describeCosts, formatPln, isOverBudget, knownTotal, plural, tipText } from "../src/badge.ts";
+import { describeCosts, describeFallback, describePending, formatPln, isOverBudget, knownTotal, plural, tipText } from "../src/badge.ts";
 
 const nb = (s: string) => s.replace(/ /g, " ");
 
@@ -73,4 +73,14 @@ test("known total ignores placeholder fee fields; budget check is strict and off
   assert.equal(isOverBudget(3100, 3000), true);
   assert.equal(isOverBudget(3000, 3000), false);
   assert.equal(isOverBudget(9999, null), false);
+});
+
+test("while the model works the rules' total is marked as not final; if it fails that total stands, with the reason", () => {
+  const costs = { base: { pln: 2700, quote: "PRICE" }, admin: { kind: "unknown" }, fixedExtras: [], metered: true, deposit: null, unverified: [] } as const;
+  const c = { ...costs, fixedExtras: [], unverified: [] };
+  assert.equal(describePending(c).text, "od " + nb("2 700 zł") + " …");
+  assert.match(tipText(describePending(c).tip), /^Wstępny wynik z reguł/);
+  const d = describeFallback(c, "brak WebGPU");
+  assert.equal(d.text, "od " + nb("2 700 zł") + " ⚡");
+  assert.match(tipText(d.tip), /Wynik z reguł, bo model nie odpowiedział: brak WebGPU$/);
 });

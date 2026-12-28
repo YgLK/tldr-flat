@@ -1,9 +1,12 @@
-import { describeCosts, describePending, formatPln, isOverBudget, knownTotal, plural, tipText, type TipLine } from "./badge.ts";
+import { describeCosts, describeFallback, describePending, isOverBudget, knownTotal, plural, tipText, type TipLine } from "./badge.ts";
 import { monthlyTotal } from "./costs.ts";
 import { describeLease, leaseTerms } from "./lease.ts";
-import type { Listing } from "./domain.ts";
+import type { Costs, Listing } from "./domain.ts";
 import type { Activity, Reply, Request } from "./messages.ts";
 import { parseListings } from "./olx-state.ts";
+import { ruleCosts } from "./rules.ts";
+import { ACTIVE_KEY, loadSettings } from "./settings.ts";
+import type { ModelId } from "./student.ts";
 
 function findCard(l: Listing): Element | null {
   const byId = document.querySelector(`[data-testid="l-card"][id="${CSS.escape(l.id)}"]`);
@@ -22,7 +25,6 @@ const COLORS = {
   ok: "background:#0a7a3e;color:#fff;",
   partial: "background:#fff4d6;color:#7a4d00;box-shadow:inset 0 0 0 1px #e3b341;",
   grey: "background:#e4e6e8;color:#666;",
-  error: "background:#fbe3e1;color:#a11;",
 };
 
 /** Puts the badge under the price and records the card's best-known monthly total for the budget filter. */
@@ -213,13 +215,38 @@ function withFacts(lines: TipLine[], l: Listing): TipLine[] {
   return lease ? [...lines, { kind: "heading", text: "Umowa" }, { kind: "note", text: lease }] : lines;
 }
 
-function render(card: Element, l: Listing, reply: Reply) {
-  if (reply.status === "ok") {
-    const d = describeCosts(reply.costs);
-    place(card, makeBadge(d.text, withFacts(d.tip, l), d.tone), monthlyTotal(reply.costs).fixed);
-  } else {
-    place(card, makeBadge(`${formatPln(l.price)} ?`, [{ kind: "note", text: `Błąd: ${reply.message}` }], "error"), knownTotal(l));
-  }
+// Null: the rules decide alone. Replaced when the user picks another extractor on the options page, so an answer
+// to a listing sent before that can be told apart by the promise it was sent under.
+const loadActive = (): Promise<ModelId | null> => loadSettings().then((s) => s.active, () => null);
+let active = loadActive();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local" || !(ACTIVE_KEY in changes)) return;
+  active = loadActive();
+  hideTip();
+  for (const badge of document.querySelectorAll("[data-tldrflat]")) badge.remove();
+  void tick();
+});
+
+function showFinal(card: Element, l: Listing, costs: Costs, d = describeCosts(costs)) {
+  place(card, makeBadge(d.text, withFacts(d.tip, l), d.tone), monthlyTotal(costs).fixed);
+}
+
+/** The rules answer at once. With a model switched on, their answer is a grey preview until the model replies. */
+async function show(card: Element, l: Listing) {
+  const asked = active;
+  const model = await asked;
+  if (asked !== active || card.querySelector("[data-tldrflat]")) return;
+  const costs = ruleCosts(l);
+  if (model === null) return showFinal(card, l, costs);
+  const pending = describePending(costs);
+  // OLX's own numbers until the model answers: a flat the rules put over the budget must not come back up later.
+  place(card, makeBadge(pending.text, withFacts(pending.tip, l), "grey"), knownTotal(l));
+  const reply = await chrome.runtime
+    .sendMessage<Request, Reply>({ type: "extract", listing: l })
+    .catch((e: unknown): Reply => ({ status: "error", message: e instanceof Error ? e.message : String(e) }));
+  if (asked !== active) return;
+  if (reply.status === "ok") showFinal(card, l, reply.costs);
+  else showFinal(card, l, costs, describeFallback(costs, reply.message));
 }
 
 // Flat rentals only. The general /nieruchomosci/mieszkania/ page mixes in flats for sale, and the listing state
@@ -249,21 +276,16 @@ async function tick() {
   ensureBar();
   for (const listing of listings) {
     const card = findCard(listing);
-    if (!card || card.querySelector("[data-tldrflat]")) continue;
-    const pending = describePending(listing);
-    place(card, makeBadge(pending.text, withFacts(pending.tip, listing), "grey"), knownTotal(listing));
-    chrome.runtime
-      .sendMessage({ type: "extract", listing } satisfies Request)
-      .then((reply: Reply) => render(card, listing, reply))
-      .catch(() => {});
+    if (card && !card.querySelector("[data-tldrflat]")) void show(card, listing);
   }
 }
 
 // Tell the model to hold the next listing while the user scrolls: it shares the GPU that draws this page.
 let lastSignal = 0;
-const signalActivity = () => {
+const signalActivity = async () => {
   if (Date.now() - lastSignal < 150) return;
   lastSignal = Date.now();
+  if ((await active) === null) return;
   chrome.runtime.sendMessage({ type: "user-activity" } satisfies Activity).catch(() => {});
 };
 for (const ev of ["wheel", "scroll", "touchmove", "keydown"]) addEventListener(ev, signalActivity, { passive: true, capture: true });

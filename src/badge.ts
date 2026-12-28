@@ -66,8 +66,14 @@ export function isOverBudget(total: number, max: number | null): boolean {
   return max !== null && total > max;
 }
 
-/** Shown before the model answers: what OLX itself says. */
-export function describePending(l: Listing): { text: string; tip: TipLine[] } {
-  const rent = l.rentField !== null && l.rentField > 1 ? ` + ${formatPln(l.rentField)}` : "";
-  return { text: `${formatPln(l.price)}${rent} …`, tip: [{ kind: "note", text: "Liczenie kosztów…" }] };
+/** Shown while the model works: what the rules found, in grey and marked as not final. */
+export function describePending(c: Costs): { text: string; tip: TipLine[] } {
+  const d = describeCosts(c);
+  return { text: `${d.text.replace(" ⚡", "")} …`, tip: [{ kind: "note", text: "Wstępny wynik z reguł. Model jeszcze liczy…" }, ...d.tip] };
+}
+
+/** Shown when the model failed: the rules' result stands, and the tooltip says why. */
+export function describeFallback(c: Costs, error: string): { text: string; tone: Tone; tip: TipLine[] } {
+  const d = describeCosts(c);
+  return { ...d, tip: [...d.tip, { kind: "note", text: `Wynik z reguł, bo model nie odpowiedział: ${error}`, warn: true }] };
 }
