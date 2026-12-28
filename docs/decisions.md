@@ -7,7 +7,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 | Date | Step | Decisions |
 |---|---|---|
 | 2026-12-15 | Proof of concept: badges from Claude Haiku through OpenRouter | [1](#1-read-listings-from-the-pages-own-state), [2](#2-the-model-reads-the-code-adds), [3](#3-every-amount-must-be-in-the-listing), [4](#4-api-model-for-the-proof-of-concept) |
-| 2026-12-15 | Spec and hand-labeled test set | [5](#5-the-spec-is-the-source-of-truth), [6](#6-a-held-out-hand-labeled-test-set) |
+| 2026-12-15 | Spec and human-reviewed test set | [5](#5-the-spec-is-the-source-of-truth), [6](#6-a-held-out-human-reviewed-test-set) |
 | 2026-12-15 | Small models tried untrained: not good enough | [7](#7-replace-the-api-with-a-small-model-in-the-browser) |
 | 2026-12-16 | Teacher chosen, 5 000 training listings labeled | [8](#8-deepseek-as-the-teacher), [9](#9-filter-training-labels-and-remove-leaks) |
 | 2026-12-16 | LoRA training of two students on Colab | [10](#10-a-compact-answer-from-a-one-sentence-prompt), [11](#11-lora-in-bf16-best-checkpoint), [12](#12-two-students-qwen3-17b-and-lfm25-12b) |
@@ -15,6 +15,7 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 | 2026-12-16 | Renamed RentReveal to TLDR Flat | [15](#15-rename-to-tldr-flat) |
 | 2026-12-16 | Student wired into the extension, OpenRouter removed | [16](#16-weights-ship-inside-the-extension), [17](#17-the-model-runs-in-an-offscreen-document), [18](#18-grounding-guard-in-the-extension) |
 | 2026-12-16 | LFM by default, page kept smooth while the model runs | [19](#19-lfm-as-the-default), [20](#20-keep-the-page-smooth-while-the-model-runs) |
+| 2026-12-28 | Regex baseline measured, after the fact | [22](#22-a-regex-baseline-measured-last) |
 
 ## Extension
 
@@ -52,19 +53,21 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 - **Decision:** a listing that a careful reader could total two ways is marked ambiguous and left out of scoring, instead of being forced into a label. The test set would otherwise measure noise.
 - **Reverted once:** "rent plus an all-in total gives the admin fee as the difference" (b2decdd, reverted in 2474d13): the extension only accepts amounts that appear in the text, and a computed difference does not.
 
-### 6. A held-out, hand-labeled test set
+### 6. A held-out, human-reviewed test set
 
-- **Decision:** 148 listings, 37 each from Warszawa, Wrocław, Gdańsk and Poznań, drawn with a fixed seed and labeled by hand before any model was scored on them. 3 are ambiguous, so 145 count.
+- **Decision:** 148 listings, 37 each from Warszawa, Wrocław, Gdańsk and Poznań, drawn with a fixed seed. An LLM drafted the labels and a person confirmed or corrected each one before any model was scored on them. 3 are ambiguous, so 145 count.
 - **Why:** the first eval used the same Kraków listings the prompt was written from, which flatters the prompt. Fresh cities fix that.
-- **Check:** a blind Sonnet run that never saw the labels disagreed on 6 listings; 2 of those were labeling errors and were fixed.
+- **Check:** a blind run of the same LLM, without the labels or drafts, disagreed on 6 listings; 2 of those were labeling errors and were fixed.
+- **Cost:** a reviewer tends to accept a draft. The final badge matches the draft on 140 of 145 listings.
 
 ## Model
 
 ### 7. Replace the API with a small model in the browser
 
 - **Context:** the API needs a key and money, and sends listings out of the browser.
-- **Tried first:** small models untrained, with a short and a long prompt. The best, Qwen3 1.7B with the long prompt, got 35.2% of badges right, worse than nothing but price + field on totals (59.3% vs 64.8%).
+- **Tried first:** small models untrained, with a short and a long prompt. The best, Qwen3 1.7B with the long prompt, got 35.2% of badges right, and fewer totals than price + field (59.3% vs 64.8%).
 - **Decision:** distill. A large model labels thousands of listings and a small one learns from them with LoRA.
+- **Missed:** regex rules were not tried at this point. They later got 77.9% of badges right (see [22](#22-a-regex-baseline-measured-last)).
 
 ### 8. DeepSeek as the teacher
 
@@ -153,10 +156,20 @@ How TLDR Flat got from an API proof of concept to a fine-tuned model running in 
 
 - **Context:** `+?` did not say which way the uncertainty went, and the tooltip was one block of text: warnings first, then each amount followed by a long quote from the listing.
 - **Decision:** when the total leaves something out (admin fee unknown, or an amount dropped by the grounding check in [18](#18-grounding-guard-in-the-extension)), the badge reads `od 2 850 zł` on an amber pill instead of green, and the tooltip total reads "Co najmniej". The tooltip has sections (co miesiąc, jednorazowo, umowa), amounts aligned right, the total under a rule, and what is not counted in yellow under the total. Quotes are hidden; holding Alt while hovering shows them.
-- **Why:** "od" is how Polish prices already say "at least", and the budget filter already treats the total as a lower bound. The colour lets a user see incomplete totals while scrolling. `⚡` stays separate: almost every listing has usage-billed utilities, so folding it into "od" would put "od" on nearly every badge.
+- **Why:** "od" is how Polish prices already say "at least", and the budget filter already treats the total as a lower bound. The colour lets a user see incomplete totals while scrolling. The `metered` indicator stays separate: almost every listing has usage-billed utilities, so folding it into "od" would put "od" on nearly every badge.
+
+## Evaluation
+
+### 22. A regex baseline, measured last
+
+- **Context:** until now the only baseline without a model was price + czynsz field (22.8% of badges right), which never reads the description. That made the gain from fine-tuning look larger than it is.
+- **Decision:** have an LLM write regex rules for the same task (`research/regex_baseline.py`), tune them on the training listings only, freeze them, and run them once on the test set. They get 77.9% of badges right, against 86.9% for LFM and 89.7% for Qwen.
+- **Consequence:** the model stays, mainly because it makes fewer large errors: 7 totals off by more than 100 zł, against 18. Rules would be a reasonable first version, with no download, but about 200 lines of dense patterns are hard to read and to extend.
+- **In hindsight:** this should have come before any training, as the number to beat.
 
 ## Not done (yet)
 
+- **Mine hard examples.** Label listings where the model and the rules disagree, give the same examples to both, and compare them on a new test set.
 - **Trim translated sections before the model.** 12% of listings repeat the text in English. Removing it would shorten the prompt; kept for later, only if speed is a problem.
 - **Process visible listings first** and **short breaks between listings**: next levers if the page still stutters.
 - **Measure on a slower machine** than the M4 Pro.

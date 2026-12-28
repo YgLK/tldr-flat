@@ -1,6 +1,6 @@
 # Student model training (LoRA)
 
-Fine-tunes small browser-ready models (0.35–1.7B) on teacher-labeled OLX listings and scores them on the 145 non-ambiguous human-labeled test listings (`research/data/testset_labels.json`).
+Fine-tunes small browser-ready models (0.35–1.7B) on teacher-labeled OLX listings and scores them on the 145 non-ambiguous human-reviewed test listings (`research/data/testset_labels.json`).
 
 ## Format
 
@@ -31,13 +31,13 @@ python3 -I research/train/build_dataset.py --teacher deepseek --scrub-pii
 Outputs are written to the target directory (gitignored):
 - `train.jsonl` (95%, stratified by city & `admin_status`)
 - `val.jsonl` (5%)
-- `test.jsonl` (145 human-labeled listings; verified 0 ID / description overlap with train & val)
+- `test.jsonl` (145 human-reviewed listings; verified 0 ID / description overlap with train & val)
 - `manifest.json` (counts and dropped rows)
 
-Check the no-AI baseline locally:
+Score the no-AI baselines (price + czynsz field, and the regex rules) locally:
 
 ```sh
-python3 -I research/train/eval_student.py --baseline
+python3 -I research/regex_baseline.py test
 ```
 
 ## 2. Fine-tune with LoRA

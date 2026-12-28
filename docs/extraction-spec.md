@@ -124,9 +124,9 @@ Regex rules extract these facts because listings phrase them in a few fixed ways
 
 | Step | Who | Output | Sees the test set |
 |---|---|---|---|
-| Test-set drafts | DeepSeek V4.1 Flash | Draft labels on the labeling page | Yes, drafts only |
-| Test-set second opinion | Sonnet 5.5 subagents | Disagreement flags and deposits | Yes, flags only |
-| Test-set labels | A human, on the labeling page | `testset_labels.json`, the answer key | Yes |
+| Test-set drafts | An LLM | Draft labels on the labeling page | Yes, drafts only |
+| Test-set second opinion | An LLM | Disagreement flags and deposits | Yes, flags only |
+| Test-set labels | A human, confirming or correcting each draft on the labeling page | `testset_labels.json`, the answer key | Yes |
 | Training labels | The teacher, chosen by its score on the test set | Labels for about 5 000 listings | No |
 | Student | Qwen3 1.7B or LFM2.5 1.2B, fine-tuned with LoRA ([results](fine-tuning-results.md)) | The short answer, in the browser on WebGPU | No |
 

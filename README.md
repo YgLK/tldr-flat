@@ -27,15 +27,18 @@ OLX's "Czynsz (dodatkowo)" field is often missing or a `0`/`1 zł` placeholder w
 
 ## Results
 
-I fine-tuned two small models with LoRA on 4 717 listings labeled by DeepSeek V4.1 Flash, then tested them on 145 other listings I labeled by hand. The fine-tuned models ran in Chrome on an M4 Pro, quantized to 4 bits.
+I fine-tuned two small models with LoRA on 4 717 listings labeled by DeepSeek V4.1 Flash, then tested them on 145 other listings. An LLM drafted the test labels and I reviewed them one by one. The fine-tuned models ran in Chrome on an M4 Pro, quantized to 4 bits.
 
 | | Monthly total right | Whole badge right | Median time per listing |
 |---|---|---|---|
-| No model (price + czynsz field) | 64.8% | 22.8% | – |
+| OLX's own numbers (price + czynsz field) | 64.8% | 22.8% | – |
+| No model (tuned regex rules on the description) | 85.5% | 77.9% | 1 ms |
 | Best untrained small model (Qwen3 1.7B, long prompt) | 59.3% | 35.2% | – |
 | **LFM2.5 1.2B, fine-tuned (default)** | **91.7%** | **86.9%** | **0.62 s** |
 | Qwen3 1.7B, fine-tuned | 92.4% | 89.7% | 1.07 s |
 | DeepSeek V4.1 Flash (the teacher, via API) | 98.6% | 96.6% | – |
+
+**What the model adds over the regex:** mostly fewer large errors. The regex total is off by more than 100 zł on 18 of the 145 listings, LFM's on 7. The regex needs no 600+ MB download, so it would be a reasonable choice where 78% is good enough.
 
 "Whole badge" means the total, the `od` marker and the `⚡` are all right. With 145 listings, the gap between the two fine-tuned models is within noise. Method, error analysis and caveats: [fine-tuning results](docs/fine-tuning-results.md).
 
@@ -65,6 +68,7 @@ Nothing leaves the browser. The model runs locally and the weights ship inside t
 ## Limits
 
 - Listings come from the state OLX embeds in the page. After client-side navigation (pagination, filters) the extension fetches the new page's HTML to read it again.
+- The test set is small, so the scores may be slightly optimistic.
 - The model gets the whole badge right on about 88% of listings (LFM; Qwen about 90%). The grounding check proves an amount is in the listing, not that it is the right one.
 - The model loads a few seconds after the first listing; it is unloaded after 10 idle minutes to free GPU memory. It shares the GPU with Chrome's drawing of the page, so it waits while you scroll or type.
 
