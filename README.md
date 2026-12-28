@@ -38,7 +38,7 @@ I fine-tuned two small models with LoRA on 4 717 listings labeled by DeepSeek V4
 | Qwen3 1.7B, fine-tuned | 92.4% | 89.7% | 1.07 s |
 | DeepSeek V4.1 Flash (the teacher, via API) | 98.6% | 96.6% | – |
 
-**What the model adds over the regex:** mostly fewer large errors. The regex total is off by more than 100 zł on 18 of the 145 listings, LFM's on 7. The regex needs no 600+ MB download, so it would be a reasonable choice where 78% is good enough.
+**Is the model worth it?** For this extension alone, the regex would probably be enough: it's instant and needs no 600+ MB download. I built the model to see how far a small fine-tuned LLM could go in the browser. What it adds is mostly fewer large errors: LFM's total is off by more than 100 zł on 7 of the 145 listings, the regex's on 18.
 
 "Whole badge" means the total, the `od` marker and the `⚡` are all right. With 145 listings, the gap between the two fine-tuned models is within noise. Method, error analysis and caveats: [fine-tuning results](docs/fine-tuning-results.md).
 
