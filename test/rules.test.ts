@@ -60,8 +60,8 @@ test("text built to make the patterns backtrack is still read quickly", () => {
 
 test("the rules' costs go through the same shape as the model's: quotes for the tooltip, total in code", () => {
   const l: Listing = {
-    id: "1", url: "", title: "Kawalerka", price: 2400, rentField: null, areaM2: null, rooms: null,
-    geo: { lat: 0, lon: 0, exact: false }, description: "Czynsz administracyjny 600 zł, internet 50 zł.",
+    id: "1", url: "", title: "Kawalerka", price: 2400, rentField: null,
+    description: "Czynsz administracyjny 600 zł, internet 50 zł.",
   };
   const c = ruleCosts(l);
   assert.deepEqual(monthlyTotal(c), { fixed: 3050, adminUnknown: false, hasMetered: false, hasUnverified: false });

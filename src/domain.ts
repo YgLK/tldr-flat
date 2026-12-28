@@ -9,9 +9,6 @@ export type Listing = {
   title: string;
   price: number;
   rentField: number | null;
-  areaM2: number | null;
-  rooms: string | null;
-  geo: { lat: number; lon: number; exact: boolean };
   /** Plain text: tags stripped, entities decoded, whitespace collapsed. */
   description: string;
 };

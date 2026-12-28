@@ -1,96 +1,74 @@
 import { cacheKey, getCosts, putCosts } from "./cache.ts";
-import { parseModelJson } from "./costs.ts";
-import type { Listing } from "./domain.ts";
-import type { DownloadState, OffscreenReply, OffscreenRequest, Reply, Request } from "./messages.ts";
-import { ACTIVE_KEY, addDownloaded, loadSettings } from "./settings.ts";
-import { MODELS, STUDENT_SYSTEM, parseStudent, type ModelId } from "./student.ts";
-import { deleteWeights } from "./weights.ts";
+import { toCosts } from "./costs.ts";
+import type { Costs, Listing } from "./domain.ts";
+import { messageOf, type ModelReply, type ModelRequest, type Reply, type Request } from "./messages.ts";
+import { ACTIVE_KEY, loadSettings } from "./settings.ts";
+import { MODELS, STUDENT_SYSTEM, parseModelJson, type ModelId } from "./student.ts";
 
-// Every listing awaits the same creation: hasDocument() turns true as soon as creation starts, before the
-// page's script has registered its listener, so checking it per listing let messages reach no one.
-let ready: Promise<void> | null = null;
+// The model runs in a hidden offscreen page, because Chrome stops a worker after 30 s idle and would drop it.
+// One queue runs everything that touches the page: opening it, closing it, and each listing in turn.
+let queue: Promise<unknown> = Promise.resolve();
+function enqueue<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job);
+  queue = run.catch(() => {});
+  return run;
+}
 
-function ensureOffscreen(): Promise<void> {
-  ready ??= (async () => {
-    if (await chrome.offscreen.hasDocument()) return;
-    await chrome.offscreen.createDocument({
-      url: "offscreen.html",
-      reasons: [chrome.offscreen.Reason.WORKERS],
-      justification: "Runs the cost-extraction model on WebGPU.",
-    });
-  })().catch((e: unknown) => {
-    ready = null;
-    throw e;
+/** The page runs the one model named in its URL, so another model needs another page. */
+async function openPage(model: ModelId): Promise<void> {
+  const url = chrome.runtime.getURL(`offscreen.html?model=${model}`);
+  const [page] = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT] });
+  if (page?.documentUrl === url) return;
+  if (page) await chrome.offscreen.closeDocument();
+  await chrome.offscreen.createDocument({
+    url,
+    reasons: [chrome.offscreen.Reason.WORKERS],
+    justification: "Runs the cost-extraction model on WebGPU.",
   });
-  return ready;
 }
 
-/** The page may still be loading (a worker restarted during its creation) or gone: check again and retry for up to 5 s. */
-async function askOffscreen(req: OffscreenRequest): Promise<OffscreenReply> {
-  for (let attempt = 0; ; attempt++) {
-    // A listing still on its way when the user deletes the model must not make WebLLM download it again.
-    if (req.type === "extract" && (await loadSettings()).active !== req.model) throw new Error("model wyłączony");
-    await ensureOffscreen();
-    const reply = await chrome.runtime.sendMessage<OffscreenRequest, OffscreenReply | undefined>(req).catch((e: unknown) => {
-      if (!String(e).includes("Receiving end does not exist")) throw e;
-    });
-    // Also undefined when only an open options page heard the message.
-    if (reply) return reply;
-    if (attempt >= 20) throw new Error("strona modelu nie odpowiada");
-    ready = null;
-    await new Promise((r) => setTimeout(r, 250));
-  }
-}
-
-// A worker that only waits on the offscreen page can be stopped after 30 s idle; an extension API call resets that.
-let inFlight = 0;
-let keepAlive: ReturnType<typeof setInterval> | undefined;
-function track<T>(p: Promise<T>): Promise<T> {
-  if (inFlight++ === 0) keepAlive = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
-  return p.finally(() => --inFlight === 0 && clearInterval(keepAlive));
-}
-
-async function handle(listing: Listing): Promise<Reply> {
+async function askModel(model: ModelId, listing: Listing): Promise<string> {
+  // An extension API call resets the 30 s after which Chrome would stop this worker while it waits.
+  const keepAlive = setInterval(() => void chrome.runtime.getPlatformInfo(), 20_000);
   try {
-    const { active: model } = await loadSettings();
-    if (model === null) throw new Error("model wyłączony");
-    const key = await cacheKey(listing, `${model}@${MODELS[model].commit}`, STUDENT_SYSTEM);
-    const hit = await getCosts(key);
-    if (hit) return { status: "ok", costs: hit };
-    const reply = await askOffscreen({ target: "offscreen", type: "extract", model, listing });
-    if (reply.status === "error") return reply;
-    const costs = parseStudent(parseModelJson(reply.text), listing);
-    await putCosts(key, costs);
-    return { status: "ok", costs };
-  } catch (e) {
-    return { status: "error", message: e instanceof Error ? e.message : String(e) };
+    // The page can be closing itself (idle) or still loading (this worker was restarted): try again for up to 5 s.
+    for (let attempt = 0; attempt < 20; attempt++) {
+      if ((await loadSettings()).active !== model) throw new Error("model wyłączony");
+      await openPage(model);
+      const reply = await chrome.runtime.sendMessage<ModelRequest, ModelReply | undefined>({ type: "ask-model", listing }).catch((e: unknown) => {
+        if (!String(e).includes("Receiving end does not exist")) throw e;
+      });
+      if (reply?.status === "error") throw new Error(reply.message);
+      if (reply) return reply.text;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    throw new Error("strona modelu nie odpowiada");
+  } finally {
+    clearInterval(keepAlive);
   }
 }
 
-const reportFailure = (model: ModelId) => (e: unknown) => {
-  const message = e instanceof Error ? e.message : String(e);
-  void chrome.runtime.sendMessage({ type: "download-state", model, state: "error", message } satisfies DownloadState).catch(() => {});
-};
+async function extract(listing: Listing): Promise<Costs> {
+  const { active: model } = await loadSettings();
+  if (model === null) throw new Error("model wyłączony");
+  const key = await cacheKey(listing, `${model}@${MODELS[model].commit}`, STUDENT_SYSTEM);
+  const hit = await getCosts(key);
+  if (hit) return hit;
+  const costs = toCosts(parseModelJson(await enqueue(() => askModel(model, listing))), listing);
+  await putCosts(key, costs);
+  return costs;
+}
 
-chrome.runtime.onMessage.addListener((msg: Request | DownloadState, _sender, sendResponse) => {
-  if (msg?.type === "extract") {
-    void track(handle(msg.listing)).then(sendResponse);
-    return true;
-  }
-  // The download runs in the offscreen page and reports back by message, so it outlives both the options page
-  // and this worker, which Chrome stops after 5 minutes on one request.
-  if (msg?.type === "download") {
-    askOffscreen({ target: "offscreen", type: "download", model: msg.model }).catch(reportFailure(msg.model));
-  } else if (msg?.type === "download-state" && msg.state === "done") {
-    void track(addDownloaded(msg.model).then(() => deleteWeights(msg.model, { keepCurrent: true })));
-  }
-  return false;
+chrome.runtime.onMessage.addListener((msg: Request, _sender, sendResponse: (r: Reply) => void) => {
+  if (msg?.type !== "extract") return false;
+  extract(msg.listing).then(
+    (costs) => sendResponse({ status: "ok", costs }),
+    (e: unknown) => sendResponse({ status: "error", message: messageOf(e) }),
+  );
+  return true;
 });
 
+// Switching back to the rules closes the page, if one is open, and frees the GPU memory at once.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || !(ACTIVE_KEY in changes)) return;
-  void loadSettings().then(({ active }) =>
-    // No offscreen page means no work to drop.
-    chrome.runtime.sendMessage({ target: "offscreen", type: "active-model", model: active } satisfies OffscreenRequest).catch(() => {}),
-  );
+  if (area === "local" && changes[ACTIVE_KEY]?.newValue === null) enqueue(() => chrome.offscreen.closeDocument()).catch(() => {});
 });

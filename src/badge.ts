@@ -1,11 +1,6 @@
 import { monthlyTotal } from "./costs.ts";
 import { FIELD_QUOTE, PRICE_QUOTE, type Amount, type Costs, type Listing } from "./domain.ts";
 
-/** 1380 -> "1 380" (narrow no-break space; Intl pl-PL skips grouping for 4 digits). */
-export function formatInt(n: number): string {
-  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-}
-
 /** Polish noun form for a count: 1 ogłoszenie, 2–4 ogłoszenia, 5+ ogłoszeń (12–14 too). */
 export function plural(n: number, one: string, few: string, many: string): string {
   if (n === 1) return one;
@@ -72,7 +67,7 @@ export function describePending(c: Costs): { text: string; tip: TipLine[] } {
   return { text: `${d.text.replace(" ⚡", "")} …`, tip: [{ kind: "note", text: "Wstępny wynik z reguł. Model jeszcze liczy…" }, ...d.tip] };
 }
 
-/** Shown when the model failed: the rules' result stands, and the tooltip says why. */
+/** Shown when the model failed. The badge keeps the rules' result, and the tooltip gives the reason. */
 export function describeFallback(c: Costs, error: string): { text: string; tone: Tone; tip: TipLine[] } {
   const d = describeCosts(c);
   return { ...d, tip: [...d.tip, { kind: "note", text: `Wynik z reguł, bo model nie odpowiedział: ${error}`, warn: true }] };

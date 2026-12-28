@@ -1,13 +1,13 @@
 import { MODELS, isModelId, type ModelId } from "./student.ts";
 
-// `activeModel` is null or missing for the rules, the default. `downloaded` maps a model to the commit whose
-// weights are on disk: after an update with new weights, the old download no longer counts.
+// `activeModel` is null or missing when the rules decide alone, which is the default. `downloaded` maps a model to
+// the commit whose weights are on disk. After an update with new weights, the old download no longer counts.
 export const ACTIVE_KEY = "activeModel";
 export const DOWNLOADED_KEY = "downloaded";
 
 export type Settings = { active: ModelId | null; downloaded: ModelId[] };
 
-/** Boundary: turns what chrome.storage holds into Settings. A model that is not downloaded is never active. */
+/** Turns what chrome.storage holds into Settings. A model that is not downloaded is never active. */
 export function readSettings(stored: Record<string, unknown>): Settings {
   const commits = (typeof stored[DOWNLOADED_KEY] === "object" && stored[DOWNLOADED_KEY]) || {};
   const downloaded = Object.entries(commits).flatMap(([id, commit]) => (isModelId(id) && MODELS[id].commit === commit ? [id] : []));
@@ -31,10 +31,10 @@ async function setDownloaded(models: ModelId[], active: ModelId | null): Promise
   });
 }
 
-/** Called once every file is on disk; the user asked for this model, so it takes over from here. */
+/** Called once every file is on disk. It also switches the model on, because the user asked for it. */
 export async function addDownloaded(model: ModelId): Promise<void> {
   const { downloaded } = await loadSettings();
-  await setDownloaded([...downloaded.filter((id) => id !== model), model], model);
+  await setDownloaded([...downloaded, model], model);
 }
 
 export async function removeDownloaded(model: ModelId): Promise<void> {

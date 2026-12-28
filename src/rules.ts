@@ -1,8 +1,8 @@
 import type { Costs, Listing } from "./domain.ts";
-import { parseStudent } from "./student.ts";
+import { toCosts } from "./costs.ts";
 
-// Reads a listing's costs with regular expressions: the default extractor, no model needed. It finds every
-// amount, gives each one a kind from the closest label word, then applies docs/extraction-spec.md.
+// Reads a listing's costs with regular expressions. This is the default extractor and needs no model. It finds
+// every amount, gives each one a kind from the closest label word, then applies docs/extraction-spec.md.
 // Tune it on the train and validation splits only (research/regex_baseline.py scores it).
 
 const LETTER = "[\\p{L}\\p{N}_]";
@@ -34,9 +34,9 @@ const BARE_AMOUNT = rx(r`(?:\+|czynsz\w*|adm\w*|kaucja|najmu|cena|opłaty)\s*[:\
 const KINDS = {
   deposit: r`kaucj\w*|depozyt\w*|deposit`,
   once: r`prowizj\w*|rezerwac\w*|notari\w*|jednorazow\w*|commission|reservation|sprzątani\w+ końcow\w+`,
-  total: r`razem|łącznie|łączn\w+|w sumie|suma|całkowit\w*|całość|total\b`,
+  total: r`razem|łączn\w+|w sumie|suma|całkowit\w*|całość|total\b`,
   optional: any(
-    r`nieobowiązk\w*|dobrowoln\w*|do wynajmu|wynajęcia|wynająć|do wykupienia|additional|opcj\w*|możliwoś\w*|ewentualn\w*|do wynajęcia`,
+    r`nieobowiązk\w*|dobrowoln\w*|do wynajmu|wynajęcia|wynająć|do wykupienia|additional|opcj\w*|możliwoś\w*|ewentualn\w*`,
     r`dodatkow\w+ płatn\w+|za dodatkową opłatą|za dopłatą|dostępn\w+ miejsc\w+`,
     r`drug\w+ osob\w*|kolejn\w+ osob\w*|za zwierz\w*|zwierzę|optional\w*|second person|pet\b`,
   ),
@@ -49,7 +49,7 @@ const KINDS = {
   ),
   rent: any(
     r`czynsz\w* (?:za )?(?:naj\w*|wynaj\w*)|odstępn\w*|(?:cena|koszt|opłata|kwota|za)\s*(?:za )?(?:naj\w+|wynaj\w+|mieszkani\w+)`,
-    r`(?:czynsz|opłata) (?:podstawow|dla właściciel)\w*|opłata podstawowa|\bnajem\b|\bwynajem\b|\bnajmu\b|cena|dla właściciela|\brent\b|price`,
+    r`(?:czynsz|opłata) (?:podstawow|dla właściciel)\w*|\bnajem\b|\bwynajem\b|\bnajmu\b|cena|dla właściciela|\brent\b|price`,
   ),
   advance: r`zaliczk\w*(?: na)?(?: \w+)?|ryczałt\w*`,
   fixed: r`śmieci\w*|odpad\w*|internet\w*|telewizj\w*|wi-?fi`,
@@ -126,8 +126,8 @@ function findAmounts(text: string): Found[] {
 const NO_FEE = rx(r`brak (?:opłat\w* adm|czynszu)|bez czynszu|bezczynszow|czynsz\w* adm\w*\s*[:\-–]?\s*(?:brak|0 ?zł)`);
 /** The price already covers the fees; the fee field beats this. */
 const INCLUDED = rx(any(
-  r`w tym czynsz|nie ma (?:żadnych )?dodatkow|brak (?:dodatkow\w+ )?opłat|(?:wraz )?z opłatami(?! dodat)|(?:0|zero) (?:zł )?czynsz`,
-  r`czynsz\w*[^.\d]{0,25}\b0 ?zł|uwzględnia opłat|bezczynszow|bez czynsz|brak czynszu|czynsz\w*[^.\d]{0,30}(?:w cenie|wliczon|zawart)`,
+  r`w tym czynsz|nie ma (?:żadnych )?dodatkow|brak (?:dodatkow\w+ )?opłat|z opłatami(?! dodat)|(?:0|zero) (?:zł )?czynsz`,
+  r`czynsz\w*[^.\d]{0,25}\b0 ?zł|uwzględnia opłat|bez czynsz|czynsz\w*[^.\d]{0,30}(?:w cenie|wliczon|zawart)`,
   r`(?:w cen\w+|zawiera|wliczon\w*|obejmuje)[^.\d]{0,40}(?:czynsz|opłat\w* adm|administrac)`,
   r`(?:zł|zl|pln)[^.\d+]{0,20}(?:z|wraz z|ze) (?:wszystkimi )?(?:opłatami|czynszem|mediami)`,
   r`(?:wszystkie|wszelkie) opłaty (?:w cenie|wliczone)|media w cenie|(?:zawiera|obejmuje) wszystk`,
@@ -168,10 +168,10 @@ const PARKING_OPTION = rx(r`${OFFERED}[^.\d]{0,60}${PARK}|${PARK}[^.\d]{0,40}${O
 /** For a second person, or once a year. */
 const NOT_MONTHLY_FOR_ONE = rx(r`^(?:[/\s]*(?:przy |dla |za )?(?:2|dw\w+)\s*os|[/\s]*(?:na |za )?rok|[/\s]*rocznie)`);
 const ESTIMATE = rx(r`zużyci|licznik|ok\.|około|szacun|średni`);
-const TWO_RENTS = rx(r`kaucj\w*[^.]{0,50}(?:dwukrotno|dwóch|dwu)`);
+const TWO_RENTS = rx(r`kaucj\w*[^.]{0,50}(?:dwóch|dwu)`);
 const ONE_RENT = rx(r`kaucj\w*[^.]{0,50}(?:jednomiesięczn|równowarto|jednokrotno|jednego|wysokości (?:czynszu|odstępnego))`);
 
-/** The students' answer format (parseStudent reads both). */
+/** The students' answer format (toCosts reads both). */
 export type RawCosts = {
   rent: number;
   admin_status: "stated" | "none" | "unknown";
@@ -182,7 +182,7 @@ export type RawCosts = {
 };
 
 export function readCosts(source: string, listedPrice: number, rentField: number | null): RawCosts {
-  // Long runs of spaces and very long "words" make the patterns backtrack for seconds; neither says anything.
+  // Long runs of spaces and very long "words" make the patterns backtrack for seconds, and neither holds a cost.
   const text = source.replace(/\s+/g, " ").replace(/[\p{L}\p{N}_]{80,}/gu, " ");
   const price = Math.round(listedPrice);
   const field = rentField !== null && rentField >= 20 ? Math.round(rentField) : null;
@@ -233,5 +233,5 @@ export function readCosts(source: string, listedPrice: number, rentField: number
 
 /** The listing's costs by rule, through the same grounding check as the model's answers. */
 export function ruleCosts(l: Listing): Costs {
-  return parseStudent(readCosts(`${l.title}. ${l.description}`, l.price, l.rentField), l);
+  return toCosts(readCosts(`${l.title}. ${l.description}`, l.price, l.rentField), l);
 }

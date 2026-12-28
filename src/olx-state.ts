@@ -43,24 +43,15 @@ function parseAd(raw: unknown): Listing | null {
   const url = str(raw.url);
   const title = str(raw.title);
   const price = isObj(raw.price) && isObj(raw.price.regularPrice) ? num(raw.price.regularPrice.value) : null;
-  const map = isObj(raw.map) ? raw.map : null;
-  const lat = map ? num(map.lat) : null;
-  const lon = map ? num(map.lon) : null;
-  if (!id || !url || title === null || price === null || lat === null || lon === null) return null;
+  if (!id || !url || title === null || price === null) return null;
 
-  const params = new Map<string, unknown>();
-  if (Array.isArray(raw.params)) {
-    for (const p of raw.params) if (isObj(p) && typeof p.key === "string") params.set(p.key, p.normalizedValue);
-  }
+  const params = Array.isArray(raw.params) ? raw.params.filter(isObj) : [];
   return {
     id,
     url,
     title,
     price,
-    rentField: usableRentField(num(params.get("rent")), price),
-    areaM2: num(params.get("m")),
-    rooms: str(params.get("rooms")),
-    geo: { lat, lon, exact: map?.show_detailed === true },
+    rentField: usableRentField(num(params.find((p) => p.key === "rent")?.normalizedValue), price),
     description: cleanDescription(str(raw.description) ?? ""),
   };
 }

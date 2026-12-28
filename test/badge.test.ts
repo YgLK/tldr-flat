@@ -67,7 +67,7 @@ test("Polish plural forms for counts", () => {
 });
 
 test("known total ignores placeholder fee fields; budget check is strict and off without a limit", () => {
-  const l = { id: "1", url: "", title: "", price: 2500, rentField: 1, areaM2: null, rooms: null, geo: { lat: 0, lon: 0, exact: false }, description: "" };
+  const l = { id: "1", url: "", title: "", price: 2500, rentField: 1, description: "" };
   assert.equal(knownTotal(l), 2500);
   assert.equal(knownTotal({ ...l, rentField: 600 }), 3100);
   assert.equal(isOverBudget(3100, 3000), true);

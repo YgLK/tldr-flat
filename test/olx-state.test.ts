@@ -14,18 +14,9 @@ test("maps fields, treats a missing rent field as null and a 1 zł placeholder a
   const [a, b, c] = parseListings(html);
   assert.equal(a?.price, 2950);
   assert.equal(a?.rentField, 1);
-  assert.equal(a?.areaM2, 45.5);
-  assert.equal(a?.rooms, "two");
   assert.equal(b?.rentField, null);
   assert.equal(c?.rentField, 600);
   assert.equal(a?.url, "https://www.olx.pl/d/oferta/przykladowa-dwa-pokoje-CID3-ID9000001.html");
-});
-
-test("flags exact coordinates only when OLX shows the detailed map", () => {
-  const [a, , c] = parseListings(html);
-  assert.equal(a?.geo.exact, false);
-  assert.equal(c?.geo.exact, true);
-  assert.deepEqual(c?.geo, { lat: 50.04, lon: 19.95, exact: true });
 });
 
 test("description is plain text: tags stripped, entities decoded, whitespace collapsed", () => {

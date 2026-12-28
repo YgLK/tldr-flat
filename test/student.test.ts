@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { monthlyTotal, parseModelJson } from "../src/costs.ts";
+import { amountInText, monthlyTotal, snippet, toCosts } from "../src/costs.ts";
 import type { Listing } from "../src/domain.ts";
 import { parseListings } from "../src/olx-state.ts";
-import { STUDENT_SYSTEM, amountInText, parseStudent, snippet, userMessage } from "../src/student.ts";
+import { STUDENT_SYSTEM, parseModelJson, userMessage } from "../src/student.ts";
 
 const [placeholder, bezczynszowe, metered] = parseListings(
   readFileSync(new URL("./fixtures/search.html", import.meta.url), "utf8"),
@@ -19,7 +19,7 @@ test("prompt and user message are byte for byte what the students were trained o
 });
 
 test("grounded answer: amounts from the text, total in code, deposit kept out of it", () => {
-  const c = parseStudent(
+  const c = toCosts(
     parseModelJson('{"rent":2950,"admin_status":"stated","admin":480,"extras":[250],"metered":false,"deposit":3000}'),
     placeholder,
   );
@@ -30,7 +30,7 @@ test("grounded answer: amounts from the text, total in code, deposit kept out of
 });
 
 test("an amount the listing does not contain is left out and flagged; an invented admin fee becomes unknown", () => {
-  const c = parseStudent({ rent: 2950, admin_status: "stated", admin: 777, extras: [250, 999], metered: false, deposit: 5555 }, placeholder);
+  const c = toCosts({ rent: 2950, admin_status: "stated", admin: 777, extras: [250, 999], metered: false, deposit: 5555 }, placeholder);
   assert.equal(c.admin.kind, "unknown");
   assert.deepEqual(c.fixedExtras.map((e) => e.pln), [250]);
   assert.deepEqual(c.unverified, [777, 999]);
@@ -44,21 +44,21 @@ test("Qwen's empty think block and prose around the JSON are ignored", () => {
 });
 
 test("a rent that is not in the text falls back to the price", () => {
-  const c = parseStudent({ rent: 2100, admin_status: "none", admin: 0, extras: [], metered: false, deposit: null }, bezczynszowe);
+  const c = toCosts({ rent: 2100, admin_status: "none", admin: 0, extras: [], metered: false, deposit: null }, bezczynszowe);
   assert.deepEqual(c.base, { pln: 2300, quote: "PRICE" });
   assert.deepEqual(c.unverified, [2100]);
   assert.equal(c.admin.kind, "none");
 });
 
 test("admin equal to the fee field and metered utilities", () => {
-  const c = parseStudent({ rent: 3400, admin_status: "stated", admin: 600, extras: [], metered: true, deposit: null }, metered);
+  const c = toCosts({ rent: 3400, admin_status: "stated", admin: 600, extras: [], metered: true, deposit: null }, metered);
   assert.deepEqual(monthlyTotal(c), { fixed: 4000, adminUnknown: false, hasMetered: true, hasUnverified: false });
 });
 
 test("a deposit of N rents counts as grounded; non-objects are rejected", () => {
   assert.equal(amountInText(5900, placeholder, 2950), true);
   assert.equal(amountInText(5900, placeholder), false);
-  assert.throws(() => parseStudent([], placeholder));
+  assert.throws(() => toCosts([], placeholder));
 });
 
 test("snippet finds 1 500 written with a separator and not inside another number", () => {

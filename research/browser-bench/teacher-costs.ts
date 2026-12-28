@@ -88,4 +88,4 @@ export function monthlyTotal(c: TeacherCosts): { fixed: number; adminUnknown: bo
   return { fixed: Math.round(fixed), adminUnknown: c.admin.kind === "unknown", hasMetered: c.metered.length > 0 };
 }
 
-export { parseModelJson } from "../../src/costs.ts";
+export { parseModelJson } from "../../src/student.ts";

@@ -2,7 +2,7 @@
 // short prompt, two worked examples, a flat answer without quotes, schema-constrained JSON, 20 hand labels.
 import { readFileSync } from "node:fs";
 import { parseListings } from "../../src/olx-state.ts";
-import { parseModelJson } from "../../src/costs.ts";
+import { parseModelJson } from "../../src/student.ts";
 
 const data = new URL("../data/", import.meta.url).pathname;
 

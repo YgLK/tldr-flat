@@ -15,19 +15,34 @@
   .row button { grid-column: 3; grid-row: 1 / span 2; padding: 6px 12px; border: 1px solid #c3cbcd; border-radius: 6px; background: #fff; font: inherit; cursor: pointer; }
   .row button:disabled { color: #999; cursor: default; }
   .row progress { grid-column: 2; width: 100%; }
-  .row .state { grid-column: 2; color: #555; }
-  .bad { color: #a11 !important; }
+  .row .note { grid-column: 2; color: #555; }
+  .row .note:empty { display: none; }
+  .bad { color: #a11; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <h1>TLDR Flat</h1>
 <p>Koszty są liczone w Twojej przeglądarce. Treść ogłoszeń nie opuszcza komputera.</p>
-<p id="gpu" class="bad" hidden>Ta przeglądarka nie udostępnia WebGPU, więc działają tylko reguły.</p>
-<fieldset id="extractors">
+<p id="gpu" class="bad" hidden>Ta przeglądarka nie udostępnia potrzebnych funkcji WebGPU, więc działają tylko reguły.</p>
+<fieldset>
   <legend>Skąd brać koszty</legend>
+  <div class="row">
+    <input type="radio" name="extractor" id="rules"><label for="rules">Reguły (domyślnie)</label>
+    <span class="about">78% poprawnych, wynik od razu, nic do pobrania</span>
+  </div>
+  <div class="row" data-model="lfm2.5-1.2b">
+    <input type="radio" name="extractor" id="lfm" disabled><label for="lfm">Model LFM2.5 1.2B</label>
+    <span class="about">87% poprawnych, ok. 0,6 s na ogłoszenie</span>
+    <button type="button">Pobierz 663 MB</button><progress max="1" hidden></progress><span class="note" role="status"></span>
+  </div>
+  <div class="row" data-model="qwen3-1.7b">
+    <input type="radio" name="extractor" id="qwen" disabled><label for="qwen">Model Qwen3 1.7B</label>
+    <span class="about">90% poprawnych, ok. 1 s na ogłoszenie, mocniej obciąża kartę graficzną</span>
+    <button type="button">Pobierz 980 MB</button><progress max="1" hidden></progress><span class="note" role="status"></span>
+  </div>
 </fieldset>
-<p>Model językowy czyta ogłoszenia dokładniej niż reguły. Pobiera się raz z Hugging Face i działa na karcie graficznej Twojego komputera. Procent mówi, w ilu ze 145 ogłoszeń testowych cała plakietka była poprawna.</p>
+<p>Model językowy czyta ogłoszenia dokładniej niż reguły. Pobiera się raz z Hugging Face i działa na karcie graficznej Twojego komputera. Procent pokazuje, jaka część plakietek była w całości poprawna na 145 ogłoszeniach testowych.</p>
 <script src="options.js"></script>
 </body>
 </html>
