@@ -8,7 +8,7 @@ Each listing card gets a badge under the price. Hovering over it opens a tooltip
 |---|---|---|
 | `3 350 zł` | green | Full fixed monthly cost: rent + admin fee + fixed extras |
 | `3 350 zł ⚡` | green | As above, plus utilities billed by usage that are not in the total |
-| `od 2 700 zł` | amber | A lower bound: the admin fee is not stated, or an amount the model gave is not in the listing and was left out |
+| `od 2 700 zł` | amber | A lower bound. The admin fee is not stated, or an amount was left out because it is not in the listing |
 | `3 350 zł …` | grey | A model is switched on and has not answered yet. The amount is what the rules found |
 
 If the model fails, the rules' badge gets its usual colour back, and the tooltip says why the model did not answer.
@@ -120,7 +120,7 @@ Co najmniej               2 700 zł
 
 ### An amount the listing does not contain
 
-The same listing as in "A fixed extra", but the model added 480 + 120 and answered with an admin fee of 600 zł. The model is not supposed to add amounts up. 600 does not appear in the listing, so the code drops it ([decision 18](decisions.md#18-grounding-guard-in-the-extension)) and the admin fee falls back to "not stated".
+The same listing as in "A fixed extra", but the model added 480 + 120 and answered with an admin fee of 600 zł. The model is not supposed to add amounts up. 600 does not appear in the listing, so the code drops it ([decision 18](decisions.md#18-grounding-check-in-the-extension)) and the admin fee falls back to "not stated".
 
 Badge: `od 2 700 zł ⚡` (amber)
 

@@ -5,7 +5,7 @@ Fine-tunes small browser-ready models (0.35–1.7B) on teacher-labeled OLX listi
 ## Format
 
 - **Input (`user` message):** identical to `userMessage` in `src/student.ts` (`TITLE`, `PRICE`, `FIELD czynsz (dodatkowo)`, `DESCRIPTION`), with `null` and integer formatting matching JS.
-- **System prompt:** ~30 tokens instead of the 550-token + 2-shot untuned prompt, cutting WebGPU prefill time.
+- **System prompt:** ~30 tokens instead of the 550-token + 2-shot untuned prompt, so WebGPU reads it faster.
 - **Output (`assistant` JSON):**
   ```json
   {"rent":2100,"admin_status":"stated","admin":450,"extras":[50],"metered":true,"deposit":2100}
@@ -14,7 +14,7 @@ Fine-tunes small browser-ready models (0.35–1.7B) on teacher-labeled OLX listi
 
 ## 1. Build the dataset
 
-Run after teacher labeling finishes:
+Run this after the teacher has labeled the listings:
 
 ```sh
 python3 -I research/train/build_dataset.py \
@@ -85,7 +85,7 @@ Each run writes to `research/data/runs/<run>/`:
      python research/train/export_webllm.py qwen3-1.7b-deepseek   # base read from run_config.json
    ```
 
-   `mlc_quantize.py` writes the weights in the layout of WebLLM's prebuilt model for that base architecture. `--check N` compares `N` prebuilt shards byte for byte (run on the untrained base). The released `mlc_llm convert_weight` was not usable: its macOS and Linux nightlies crash compiling the quantize kernel, and it has no LFM2 support.
+   `mlc_quantize.py` writes the weights in the layout of WebLLM's prebuilt model for that base architecture. `--check N` compares `N` prebuilt shards byte for byte (run on the untrained base). [Decision 13](../../docs/decisions.md#13-own-4-bit-converter-reuse-webllms-compiled-libraries) explains why it does not use MLC's converter.
 
 2. Benchmark in Chrome on WebGPU over the 145 test listings and score the predictions:
 

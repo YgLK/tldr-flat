@@ -13,7 +13,7 @@ This document defines every fact TLDR Flat shows about a listing, who produces i
 | `metered` | The listing says some costs are paid by usage | Rules or model | No. Shown as `⚡` |
 | `deposit` | Kaucja in zł, one-time and refundable | Rules or model | No. Shown in the tooltip |
 | Lease length | Minimum lease in months, or "long-term" | Rule: `src/lease.ts` | No. Shown in the tooltip |
-| `price`, `rentField`, coordinates | OLX's own structured data | OLX page state: `src/olx-state.ts` | `price` is the fallback for `rent` |
+| `price`, `rentField` | OLX's own structured data | OLX page state: `src/olx-state.ts` | `price` is the fallback for `rent` |
 
 The monthly total is `rent + (admin if stated) + sum(extras)`. The code computes it in `monthlyTotal` (`src/costs.ts`). The model never adds numbers.
 
@@ -102,7 +102,7 @@ These rules apply to the teacher, to human labels, and to the scorer. Round ever
 
 ## Open decisions
 
-Decide each before the teacher labels the training data, then move it to [Labeling rules](#labeling-rules).
+These cases have no rule yet. Once a case is decided, move it to [Labeling rules](#labeling-rules).
 
 | Case | Example | Suggested rule |
 |---|---|---|
@@ -137,8 +137,8 @@ Training labels go through a filter before training. The filter drops an answer 
 
 Update all of these when a rule changes:
 
-- `docs/extraction-spec.md`: this document, the source of truth.
-- The training labels (`research/data/train/TASK.md`) and a retrained student: the extension's model learned the rules from them; its prompt (`src/student.ts`) is one sentence and must not change.
+- `docs/extraction-spec.md`: this document. Change it first.
+- The training labels (`research/data/train/TASK.md`) and a retrained student. The model learned the rules from these labels. Its prompt (`src/student.ts`) is one sentence and must not change.
 - `src/rules.ts`: the regex rules, scored by `research/regex_baseline.py`. Tune them on the training and validation splits only.
 - `src/costs.ts`: the grounding check (`toCosts`) and `monthlyTotal`.
 - `research/prompts.py` and its port `research/browser-bench/teacher-prompt.ts`: the full teacher prompt for evals and drafts.
@@ -152,8 +152,8 @@ The extension caches each model answer under a hash of the listing text, price, 
 
 | Item | State |
 |---|---|
-| `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped: by the regex rules, or by the fine-tuned student once downloaded |
+| `rent`, `admin`, `extras`, `metered`, `deposit` in the extension | Shipped. The regex rules extract them, or the fine-tuned student once it is downloaded |
 | Lease length | Shipped in the tooltip |
 | Najem okazjonalny | Measured, not built |
-| Student model | Trained; LFM2.5 1.2B and Qwen3 1.7B can be downloaded on the options page |
+| Student model | Trained. LFM2.5 1.2B and Qwen3 1.7B can be downloaded on the options page |
 | Trim translated sections before the model | Later, only if the browser model is too slow. 12% of listings repeat the text in English, 2% in Ukrainian or Russian, and 1 of 579 in German. Plan: `chrome.i18n.detectLanguage` per paragraph, keep Polish, and fall back to the full text when the trimmed text loses the price. |
