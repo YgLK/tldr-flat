@@ -30,7 +30,7 @@ tags:
 | Every amount found in the listing text | $grounded | | |
 | Time per listing (median / p95) | $latency | about 1 ms | |
 
-Untrained, the base model gets $untrained of whole badges right with the full labeling rules in the prompt. The full write-up, including where the model is wrong: [fine-tuning results](https://github.com/YgLK/tldr-flat/blob/main/docs/fine-tuning-results.md).
+Untrained, the base model gets $untrained of whole badges right with the full labeling rules in the prompt. The [fine-tuning results](https://github.com/YgLK/tldr-flat/blob/main/docs/fine-tuning-results.md) have the full write-up, including where the model is wrong.
 
 ## Use
 
@@ -52,7 +52,7 @@ DESCRIPTION:
 <description>
 ```
 
-Answer (one line; shown formatted here):
+The answer is one line. It is formatted here so it is easier to read:
 
 ```json
 {
@@ -74,7 +74,7 @@ Answer (one line; shown formatted here):
 | `metered` | `true` when usage-billed utilities (electricity, gas, water) come on top |
 | `deposit` | The deposit in zł, `null` if not given |
 
-The model never adds anything up: your code sums `rent + admin + extras` for the monthly total.
+The model never adds anything up. Your code sums `rent + admin + extras` for the monthly total.
 
 With WebLLM, reusing the compiled library of the prebuilt base model (the architecture is unchanged):
 
@@ -100,14 +100,14 @@ $model_note
 - **LoRA:** rank 16, alpha 32, all linear layers, bf16, 3 epochs, learning rate 2e-4 (cosine), effective batch 16, loss on the answer tokens only, checkpoint with the lowest validation loss.
 - **Conversion:** merged, then quantized to q4f16_1 in the layout of WebLLM's prebuilt `$webllm_base` by [`mlc_quantize.py`](https://github.com/YgLK/tldr-flat/blob/main/research/train/mlc_quantize.py).
 
-The training data is not published: the listings contain landlords' names and phone numbers.
+The training data is not published because the listings contain landlords' names and phone numbers.
 
 ## Limitations
 
 - Polish OLX flat rental listings only. Other sites, other languages and sale listings are out of scope.
 - About 1 in $error_rate badges is wrong. The usual causes are borderline "usage-billed or not" wordings, seasonal admin fees, and listings that contradict themselves. Check every amount against the listing text before trusting it, as the extension does.
 - The test set is small (145 listings) and was used for several decisions, so the scores may be slightly optimistic.
-- Tested on one machine (M4 Pro). Slower GPUs will be slower.
+- The speed was measured on one machine (M4 Pro). Expect longer times on slower GPUs.
 
 ## Changes from the base model and licence
 
